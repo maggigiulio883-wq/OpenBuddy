@@ -1,5 +1,7 @@
 # OpenBuddy 🦝
 
+**🇩🇪 Deutsche Anleitung: [ANLEITUNG.md](ANLEITUNG.md)**
+
 A desktop companion for Windows: a little raccoon with a purple headset that lives on your screen, listens, talks back, roasts you, and helps you play and stream.
 
 ## What he can do
