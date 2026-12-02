@@ -715,7 +715,9 @@ app.whenReady().then(() => {
     const cfg = loadConfig();
     startWake();
     send('outfit:' + JSON.stringify(cfg.outfit || {}));
-    if (!pickBrain(cfg)) openSettings(); // first start: he has no brain yet
+    // First start: ask for the name (welcome screen); also open the settings if he has no brain yet.
+    if (!cfg.name) openSettings(true);
+    else if (!pickBrain(cfg)) openSettings();
   });
   // Stay above other windows: use the highest "on top" level and re-assert it, because Windows
   // sometimes drops it when another app opens or "Show desktop" is used.
@@ -779,18 +781,19 @@ const VOICE_PRESETS = [
 const SETTING_KEYS = ['name', 'notes', 'groqKey', 'geminiKey', 'brain', 'apiKey', 'fishKey', 'fishVoice', 'fishModel',
   'wakeWord', 'proactive', 'walk', 'autostart', 'deathRoasts', 'computerControl', 'outfit', 'ollamaModel'];
 let settingsWin = null;
-function openSettings() {
+function openSettings(welcome = false) {
   if (settingsWin && !settingsWin.isDestroyed()) { settingsWin.show(); settingsWin.focus(); return; }
   settingsWin = new BrowserWindow({
     width: 620, height: 760, minWidth: 480, minHeight: 500, title: 'Buddy – Einstellungen',
     backgroundColor: '#100e17', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'settings-preload.js') },
   });
-  settingsWin.loadFile('settings.html');
+  settingsWin.loadFile('settings.html', welcome ? { query: { welcome: '1' } } : {});
 }
 ipcMain.handle('settings:get', () => ({ config: loadConfig(), memory: loadMemory(), outfits: OUTFITS, voices: VOICE_PRESETS, mode }));
 ipcMain.handle('settings:save', (_e, { config, memory, newMode }) => {
   const cfg = loadConfig();
+  const hadName = !!cfg.name;
   for (const key of SETTING_KEYS) if (config && key in config) cfg[key] = config[key];
   fs.writeFileSync(configPath, JSON.stringify(cfg, null, 2));
   if (Array.isArray(memory)) saveMemory(memory.map(String).map(s => s.trim()).filter(Boolean));
@@ -799,6 +802,8 @@ ipcMain.handle('settings:save', (_e, { config, memory, newMode }) => {
   applyAutostart();
   send('outfit:' + JSON.stringify(cfg.outfit || {}));
   fishWarned = false;
+  // Just told us the name for the first time: say hello.
+  if (!hadName && cfg.name && !busy) speak(`[lachen] Hey ${cfg.name}! Ich bin Buddy. Klick mich an oder sag „Hey Buddy“, wenn du was willst.`);
   return true;
 });
 ipcMain.handle('settings:test-voice', () => { if (!busy) speak('[lachen] Hey, so klinge ich jetzt. Nicht schlecht, oder?'); });

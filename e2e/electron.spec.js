@@ -83,8 +83,13 @@ test('F25-H1 settings window opens on first start, saves, and keeps unknown keys
   const configPath = path.join(__dirname, '..', 'config.json');
   const before = fs.readFileSync(configPath, 'utf8');
   try {
-    const settings = app.windows().find(w => w.url().endsWith('settings.html')) || await app.waitForEvent('window', w => w.url().endsWith('settings.html'));
+    const settings = app.windows().find(w => w.url().includes('settings.html')) || await app.waitForEvent('window', w => w.url().includes('settings.html'));
     await expect(settings.getByRole('heading', { name: 'Buddy – Einstellungen' })).toBeVisible();
+    // first start without a name: welcome screen, and saving without a name is refused
+    await expect(settings.getByRole('heading', { name: /Willkommen/ })).toBeVisible();
+    await settings.getByRole('button', { name: 'Speichern' }).click();
+    await expect(settings.getByRole('status')).toHaveText('Bitte gib deinen Namen ein.');
+    expect(JSON.parse(fs.readFileSync(configPath, 'utf8')).name || '').toBe('');
     // custom voice id only shows when "Eigene ID" is picked
     await expect(settings.getByLabel('Eigene Voice-ID')).toBeHidden();
     await settings.locator('#fishVoice').selectOption('custom');
@@ -119,6 +124,8 @@ test('F25-H1 settings window opens on first start, saves, and keeps unknown keys
 });
 
 test('F28-H1 Whack-a-Buddy: countdown, pops up, a click counts as a hit, abort ends it', async () => {
+  // he may still be saying hello after the name was saved; a game only starts when he is free
+  await expect(wrap()).toHaveAttribute('data-state', 'idle', { timeout: 20000 });
   await app.evaluate(({ ipcMain }) => ipcMain.emit('game-start', {}));
   await expect(win.getByRole('status')).toHaveText('3');
   await expect(wrap()).toHaveAttribute('data-game', 'up', { timeout: 6000 });
