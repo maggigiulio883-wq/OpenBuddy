@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Buddy – Einstellungen</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>
+  :root { --bg:#100e17; --card:#18151f; --line:#2a2538; --text:#ece8f7; --muted:#a39dba; --accent:#7c3aed; --accent-2:#a78bfa; --ok:#4ade80; --err:#f87171; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html, body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:620px; margin:0 auto; padding:24px 20px 96px; }
+  header { display:flex; align-items:center; gap:12px; margin-bottom:20px; }
+  header .logo { width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg, #7c3aed, #a78bfa); display:grid; place-items:center; font-size:22px; }
+  h1 { font-size:20px; margin:0; }
+  header p { margin:0; color:var(--muted); font-size:13px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.07em; color:var(--accent-2); margin:0 0 12px; }
+  .row { display:grid; grid-template-columns: 150px 1fr; gap:10px; align-items:center; padding:7px 0; }
+  .row + .row { border-top:1px solid var(--line); }
+  .row.top { align-items:start; }
+  label, .label { color:var(--text); }
+  .hint { grid-column:2; color:var(--muted); font-size:12px; margin-top:-4px; }
+  input[type=text], input[type=password], select, textarea {
+    width:100%; background:#0d0b13; color:var(--text); border:1px solid var(--line); border-radius:9px; padding:8px 10px; font:inherit; }
+  textarea { min-height:70px; resize:vertical; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline:2px solid var(--accent-2); outline-offset:1px; }
+  .key { display:flex; gap:6px; }
+  button { font:inherit; border-radius:9px; border:1px solid var(--line); background:#221d2e; color:var(--text); padding:7px 12px; cursor:pointer; }
+  button:hover { border-color:var(--accent-2); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  .seg { display:flex; gap:6px; flex-wrap:wrap; }
+  .seg button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .switch { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 0; }
+  .switch + .switch { border-top:1px solid var(--line); }
+  .switch small { display:block; color:var(--muted); font-size:12px; }
+  .switch input { appearance:none; width:42px; height:24px; border-radius:12px; background:#2c2640; position:relative; cursor:pointer; flex:none; transition:background .15s; }
+  .switch input::after { content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#cfc8e6; transition:left .15s; }
+  .switch input:checked { background:var(--accent); }
+  .switch input:checked::after { left:21px; background:#fff; }
+  ul.memory { list-style:none; margin:0 0 10px; padding:0; }
+  ul.memory li { display:flex; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); }
+  ul.memory li span { flex:1; }
+  ul.memory li button { padding:3px 9px; }
+  .add { display:flex; gap:6px; }
+  .empty { color:var(--muted); font-style:italic; padding:6px 0; }
+  footer { position:fixed; left:0; right:0; bottom:0; background:rgba(16,14,23,.95); border-top:1px solid var(--line); padding:12px 20px; }
+  footer .inner { max-width:620px; margin:0 auto; display:flex; align-items:center; justify-content:flex-end; gap:12px; }
+  #status { color:var(--muted); margin-right:auto; }
+  #status.ok { color:var(--ok); } #status.err { color:var(--err); }
+  @media (max-width:520px) { .row { grid-template-columns:1fr; } .hint { grid-column:1; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo" aria-hidden="true">🦝</div>
+    <div><h1>Buddy – Einstellungen</h1><p>Alles hier wird nur auf deinem PC gespeichert.</p></div>
+  </header>
+
+  <section aria-labelledby="h-you">
+    <h2 id="h-you">Du</h2>
+    <div class="row"><label for="name">Dein Name</label><input type="text" id="name" maxlength="40" placeholder="z. B. Alex"></div>
+    <div class="row top"><label for="notes">Über dich</label><textarea id="notes" maxlength="800" placeholder="Was Buddy über dich wissen soll: Spiele, Stream-Zeiten, Insider …"></textarea></div>
+  </section>
+
+  <section aria-labelledby="h-buddy">
+    <h2 id="h-buddy">Buddy</h2>
+    <div class="row"><span class="label" id="l-mode">Persönlichkeit</span>
+      <div class="seg" role="group" aria-labelledby="l-mode" id="mode">
+        <button type="button" data-v="frech">Frech</button><button type="button" data-v="chill">Chill</button><button type="button" data-v="suess">Süß</button>
+      </div>
+    </div>
+    <div class="row"><label for="hat">Hut</label><select id="hat"></select></div>
+    <div class="row"><label for="glasses">Brille</label><select id="glasses"></select></div>
+    <div class="row"><label for="body">Kleidung</label><select id="body"></select></div>
+  </section>
+
+  <section aria-labelledby="h-voice">
+    <h2 id="h-voice">Stimme</h2>
+    <div class="row"><label for="fishKey">Fish-Audio-Key</label><div class="key"><input type="password" id="fishKey" autocomplete="off" spellcheck="false"><button type="button" data-show="fishKey">Zeigen</button></div></div>
+    <div class="hint">Leer lassen = Windows-Stimme. Key von fish.audio → API Keys.</div>
+    <div class="row"><label for="fishVoice">Stimme</label><select id="fishVoice"></select></div>
+    <div class="row" id="customRow" hidden><label for="fishVoiceCustom">Eigene Voice-ID</label><input type="text" id="fishVoiceCustom" spellcheck="false" placeholder="32-stellige ID aus der Fish-Voice-Library"></div>
+    <div class="row"><span></span><div><button type="button" id="testVoice">Stimme testen</button></div></div>
+  </section>
+
+  <section aria-labelledby="h-brain">
+    <h2 id="h-brain">Gehirn</h2>
+    <div class="row"><label for="brain">Wer denkt?</label>
+      <select id="brain">
+        <option value="">Automatisch: Groq denkt, Gemini sieht (empfohlen)</option>
+        <option value="gemini">Gemini</option>
+        <option value="groq">Groq</option>
+        <option value="ollama">Ollama (lokal auf deinem PC, unbegrenzt)</option>
+        <option value="claude">Claude</option>
+      </select>
+    </div>
+    <div class="row" id="ollamaRow"><label for="ollamaModel">Ollama-Modell</label><input type="text" id="ollamaModel" spellcheck="false" placeholder="qwen3:8b"></div>
+    <div class="hint" id="ollamaHint">Kein Key nötig. Ollama muss laufen (Lama-Symbol unten rechts). Läuft es nicht, antwortet Groq.</div>
+    <div class="row"><label for="geminiKey">Gemini-Key</label><div class="key"><input type="password" id="geminiKey" autocomplete="off" spellcheck="false"><button type="button" data-show="geminiKey">Zeigen</button></div></div>
+    <div class="hint">Kostenlos: aistudio.google.com → Get API key. Für Gucken und genaues Klicken mit der Maus.</div>
+    <div class="row"><label for="groqKey">Groq-Key</label><div class="key"><input type="password" id="groqKey" autocomplete="off" spellcheck="false"><button type="button" data-show="groqKey">Zeigen</button></div></div>
+    <div class="hint">Kostenlos: console.groq.com → API Keys. Für Hören (Whisper), „Hey Buddy“ und Websuche, und zum Denken, wenn kein Gemini-Key da ist.</div>
+    <div class="row"><label for="apiKey">Claude-Key (optional)</label><div class="key"><input type="password" id="apiKey" autocomplete="off" spellcheck="false"><button type="button" data-show="apiKey">Zeigen</button></div></div>
+    <div class="hint">Wird nur benutzt, wenn du „Claude“ wählst oder kein anderer Key da ist. Kostet Guthaben.</div>
+  </section>
+
+  <section aria-labelledby="h-features">
+    <h2 id="h-features">Funktionen</h2>
+    <label class="switch"><span>Auf „Hey Buddy“ hören<small>Kurze Sprach-Schnipsel gehen an Groq, um „Buddy“ zu erkennen.</small></span><input type="checkbox" id="wakeWord"></label>
+    <label class="switch"><span>Maus &amp; Tastatur steuern<small>Buddy darf auf Zuruf klicken und tippen. Vor Kaufen, Löschen oder Absenden fragt er nach.</small></span><input type="checkbox" id="computerControl"></label>
+    <label class="switch"><span>Tod-Roasts<small>Guckt beim Zocken alle 25 Sekunden, ob du gestorben bist.</small></span><input type="checkbox" id="deathRoasts"></label>
+    <label class="switch"><span>Von sich aus reden<small>Ab und zu ein Kommentar zu dem, was du machst.</small></span><input type="checkbox" id="proactive"></label>
+    <label class="switch"><span>Rumlaufen<small>Läuft ab und zu ein Stück am Bildschirm entlang.</small></span><input type="checkbox" id="walk"></label>
+    <label class="switch"><span>Mit Windows starten</span><input type="checkbox" id="autostart"></label>
+  </section>
+
+  <section aria-labelledby="h-memory">
+    <h2 id="h-memory">Gedächtnis</h2>
+    <ul class="memory" id="memory" aria-label="Was Buddy sich gemerkt hat"></ul>
+    <div class="add"><input type="text" id="newFact" maxlength="300" placeholder="Neuer Fakt, z. B. „Ich spiele am liebsten Valorant“" aria-label="Neuer Fakt"><button type="button" id="addFact">Hinzufügen</button></div>
+  </section>
+</main>
+
+<footer><div class="inner"><span id="status" role="status" aria-live="polite"></span><button type="button" class="primary" id="save">Speichern</button></div></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const LABELS = {
+  hat: { none: 'Kein Hut', cap: 'Lila Cap', beanie: 'Mütze', crown: 'Krone', party: 'Partyhut', wizard: 'Zaubererhut' },
+  glasses: { none: 'Keine Brille', sunglasses: 'Sonnenbrille', nerd: 'Nerd-Brille' },
+  body: { none: 'Nichts', hoodie: 'Hoodie', bowtie: 'Fliege' },
+};
+const SWITCHES = ['wakeWord', 'computerControl', 'deathRoasts', 'proactive', 'walk', 'autostart'];
+let memory = [], mode = 'frech', dirty = false;
+
+function setStatus(text, cls = '') { $('status').textContent = text; $('status').className = cls; }
+function markDirty() { dirty = true; setStatus('Nicht gespeichert'); }
+
+function renderMemory() {
+  const ul = $('memory');
+  ul.replaceChildren();
+  if (!memory.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Noch nichts gemerkt.'; ul.append(li); return; }
+  memory.forEach((fact, i) => {
+    const li = document.createElement('li');
+    const span = document.createElement('span'); span.textContent = fact;
+    const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Löschen'; del.setAttribute('aria-label', 'Löschen: ' + fact);
+    del.onclick = () => { memory.splice(i, 1); renderMemory(); markDirty(); };
+    li.append(span, del); ul.append(li);
+  });
+}
+function renderMode() { document.querySelectorAll('#mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === mode)); }
+
+async function load() {
+  const { config, memory: mem, outfits, voices, mode: m } = await window.settingsApi.get();
+  $('name').value = config.name || '';
+  $('notes').value = config.notes || '';
+  for (const k of ['groqKey', 'geminiKey', 'apiKey', 'fishKey']) $(k).value = config[k] || '';
+  $('brain').value = config.brain || '';
+  $('ollamaModel').value = config.ollamaModel || '';
+  showOllama();
+  for (const part of ['hat', 'glasses', 'body']) {
+    $(part).replaceChildren(...outfits[part].map(v => new Option(LABELS[part][v] || v, v)));
+    $(part).value = (config.outfit || {})[part] || 'none';
+  }
+  const known = voices.some(v => v.id === config.fishVoice);
+  $('fishVoice').replaceChildren(new Option('Fish-Standard (wechselt)', ''), ...voices.map(v => new Option(v.name, v.id)), new Option('Eigene ID …', 'custom'));
+  $('fishVoice').value = !config.fishVoice ? '' : known ? config.fishVoice : 'custom';
+  $('fishVoiceCustom').value = known ? '' : config.fishVoice || '';
+  $('customRow').hidden = $('fishVoice').value !== 'custom';
+  for (const s of SWITCHES) $(s).checked = config[s] !== false;
+  memory = mem; mode = m;
+  renderMemory(); renderMode();
+  dirty = false; setStatus('');
+}
+
+async function save() {
+  const voice = $('fishVoice').value === 'custom' ? $('fishVoiceCustom').value.trim() : $('fishVoice').value;
+  const config = {
+    name: $('name').value.trim(), notes: $('notes').value.trim(),
+    groqKey: $('groqKey').value.trim(), geminiKey: $('geminiKey').value.trim(), brain: $('brain').value,
+    ollamaModel: $('ollamaModel').value.trim(),
+    apiKey: $('apiKey').value.trim(), fishKey: $('fishKey').value.trim(),
+    fishVoice: voice, outfit: { hat: $('hat').value, glasses: $('glasses').value, body: $('body').value },
+  };
+  for (const s of SWITCHES) config[s] = $(s).checked;
+  try { await window.settingsApi.save({ config, memory, newMode: mode }); dirty = false; setStatus('Gespeichert ✓', 'ok'); }
+  catch (e) { setStatus('Speichern ging nicht: ' + e.message, 'err'); }
+}
+
+document.addEventListener('input', markDirty);
+document.addEventListener('change', markDirty);
+function showOllama() { const on = $('brain').value === 'ollama'; $('ollamaRow').hidden = !on; $('ollamaHint').hidden = !on; }
+$('brain').addEventListener('change', showOllama);
+$('fishVoice').addEventListener('change', () => { $('customRow').hidden = $('fishVoice').value !== 'custom'; });
+document.querySelectorAll('[data-show]').forEach(b => b.addEventListener('click', () => {
+  const input = $(b.dataset.show); const show = input.type === 'password';
+  input.type = show ? 'text' : 'password'; b.textContent = show ? 'Verbergen' : 'Zeigen';
+}));
+document.querySelectorAll('#mode button').forEach(b => b.addEventListener('click', () => { mode = b.dataset.v; renderMode(); markDirty(); }));
+$('addFact').addEventListener('click', () => { const f = $('newFact').value.trim(); if (!f) return; memory.push(f); $('newFact').value = ''; renderMemory(); markDirty(); });
+$('newFact').addEventListener('keydown', e => { if (e.key === 'Enter') $('addFact').click(); });
+$('testVoice').addEventListener('click', async () => { if (dirty) await save(); window.settingsApi.testVoice(); });
+$('save').addEventListener('click', save);
+document.addEventListener('keydown', e => { if (e.ctrlKey && e.key === 's') { e.preventDefault(); save(); } });
+load();
+</script>
+</body>
+</html>

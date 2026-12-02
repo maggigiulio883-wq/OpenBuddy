@@ -1,0 +1,7 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+# personal data: keys, memory and settings never go into the repo
+memory.json
+config.local.json

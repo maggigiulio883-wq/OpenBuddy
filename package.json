@@ -1,0 +1,49 @@
+{
+  "name": "buddy-mascot",
+  "version": "0.1.0",
+  "description": "Buddy, ein Desktop-Assistent",
+  "author": "Buddy",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "local.buddy.mascot",
+    "productName": "Buddy",
+    "files": [
+      "main.js",
+      "logic.js",
+      "brain.js",
+      "settings.html",
+      "settings-preload.js",
+      "preload.js",
+      "index.html",
+      "package.json"
+    ],
+    "extraResources": [
+      "voice.ps1",
+      "discord.ps1",
+      "input.ps1"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "portable"
+    },
+    "portable": {
+      "artifactName": "Buddy.exe"
+    }
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0"
+  }
+}

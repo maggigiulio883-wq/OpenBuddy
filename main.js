@@ -1,0 +1,807 @@
+// Desktop wrapper: a transparent always-on-top window with the mascot, plus its "brain":
+// "Hey Buddy" / F8 / click -> recording -> Whisper -> Groq or Claude (with desktop tools) -> spoken reply.
+const { app, BrowserWindow, ipcMain, Menu, screen, globalShortcut, shell, desktopCapturer, powerMonitor } = require('electron');
+const { spawn, execFile } = require('child_process');
+const readline = require('readline');
+const path = require('path');
+const fs = require('fs');
+const os = require('os');
+const Anthropic = require('@anthropic-ai/sdk');
+const { parseWake, parseMood, isWebUrl, exeName, findApp, isGameHelp, pickBrain, pickVision, bestGeminiModel, isRiskyClick } = require('./logic');
+
+// config.json sits next to the .exe (portable build) or next to this file (dev).
+// BUDDY_CONFIG_DIR: tests use a throw-away folder, so they never touch a real config.json.
+const baseDir = process.env.BUDDY_CONFIG_DIR || process.env.PORTABLE_EXECUTABLE_DIR || __dirname;
+const configPath = path.join(baseDir, 'config.json');
+function loadConfig() {
+  try { return JSON.parse(fs.readFileSync(configPath, 'utf8')); } catch { return {}; }
+}
+function setConfig(key, value) {
+  const cfg = loadConfig(); cfg[key] = value;
+  fs.writeFileSync(configPath, JSON.stringify(cfg, null, 2));
+}
+// Feature switches in config.json; all on unless set to false.
+const enabled = key => loadConfig()[key] !== false;
+const scriptPath = name => path.join(app.isPackaged ? process.resourcesPath : __dirname, name);
+
+let win, mode = 'frech', busy = false;
+// The window can be gone (closed, or killed from outside) while timers still run: check before every use.
+const alive = () => win && !win.isDestroyed();
+const send = c => { if (alive()) win.webContents.send('cmd', c); };
+
+// ---------- ears and voice: one long-lived PowerShell process (voice.ps1) ----------
+let voice, earsReady = false, voiceUp = false, onHeard = null;
+function startVoice() {
+  voice = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath('voice.ps1')], { windowsHide: true });
+  voiceUp = true;
+  readline.createInterface({ input: voice.stdout }).on('line', line => {
+    if (line === 'READY') earsReady = true;
+    else if (line.startsWith('ERR:')) speak('Ich hör nichts. Ist ein Mikrofon angeschlossen?');
+    else if (line === 'SAID') { busy = false; send('state:idle'); afterSpeech(); }
+    else if (line.startsWith('TEXT:') && onHeard) { const cb = onHeard; onHeard = null; cb(line.slice(5).trim()); }
+  });
+  voice.on('exit', () => { earsReady = voiceUp = false; busy = false; });
+}
+
+const VOICE_STYLE = { frech: '2|+10%', chill: '-1|-10%', suess: '2|+40%' }; // rate|pitch per mode
+// Fish Audio voice (optional): config.json "fishKey" + "fishVoice" (voice id). Falls back to the Windows voice.
+const FISH_SPEED = { frech: 1.1, chill: 0.95, suess: 1.15 };
+let fishWarned = false;
+async function speakFish(text, cfg) {
+  const res = await fetch('https://api.fish.audio/v1/tts', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + cfg.fishKey, 'Content-Type': 'application/json', ...(cfg.fishModel ? { model: cfg.fishModel } : {}) },
+    body: JSON.stringify({ text, format: 'mp3', latency: 'balanced', prosody: { speed: FISH_SPEED[mode] }, ...(cfg.fishVoice ? { reference_id: cfg.fishVoice } : {}) }),
+  });
+  if (!res.ok) throw new Error(String(res.status));
+  if (alive()) win.webContents.send('audio', Buffer.from(await res.arrayBuffer()).toString('base64'));
+}
+
+// The brain starts each reply with a mood tag like [lachen]; it drives the face and is not spoken.
+async function speak(reply) {
+  busy = true;
+  const { mood, text: spoken } = parseMood(reply);
+  let text = spoken;
+  if (mood) send('mood:' + mood);
+  send('say:' + text); // bubble + talking mouth until the audio is done
+  const cfg = loadConfig();
+  if (cfg.fishKey) {
+    try { return await speakFish(text, cfg); }
+    catch (e) {
+      if (!fishWarned) { fishWarned = true; text += ` Meine Fish-Stimme geht nicht, Fehler ${e.message}.`; }
+    }
+  }
+  if (!voiceUp) return setTimeout(() => { busy = false; send('state:idle'); }, 1500 + text.length * 50);
+  voice.stdin.write(`say:${VOICE_STYLE[mode]}|${text.replace(/[\r\n|]+/g, ' ')}\n`);
+}
+
+// Better ears: with a groqKey the window records you and Groq's Whisper writes it down.
+async function transcribe(bytes, cfg) {
+  const form = new FormData();
+  form.append('file', new Blob([bytes], { type: 'audio/webm' }), 'speech.webm');
+  form.append('model', 'whisper-large-v3-turbo');
+  form.append('language', 'de');
+  form.append('prompt', `${cfg.name || ''}, Buddy, OBS, Discord, Steam, Twitch, Spotify, YouTube, Telegram, Stream, roasten`);
+  const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + cfg.groqKey }, body: form,
+  });
+  if (!res.ok) throw Object.assign(new Error(await res.text()), { groqStatus: res.status });
+  const text = ((await res.json()).text || '').trim();
+  return /untertitel|amara\.org|vielen dank fürs zuschauen/i.test(text) ? '' : text; // Whisper's typical "silence" hallucinations
+}
+
+function listen() {
+  if (busy) return;
+  const cfg = loadConfig();
+  if (!cfg.groqKey && !earsReady) return speak('Meine Ohren starten noch, Moment.');
+  busy = true;
+  send('state:listening');
+  onHeard = text => {
+    if (!text) { busy = false; send('state:idle'); return; }
+    answer(text);
+  };
+  if (cfg.groqKey) send('record');
+  else voice.stdin.write('listen\n');
+}
+
+ipcMain.on('recorded', async (_e, bytes) => {
+  if (!onHeard) return;
+  const cb = onHeard; onHeard = null;
+  if (!bytes || !bytes.length) return cb('');
+  try { cb(await transcribe(bytes, loadConfig())); }
+  catch (e) { busy = false; speak(errorLine(e)); }
+});
+
+// ---------- wake word: the window sends short speech snippets, Whisper checks them for "Buddy" ----------
+// (The Windows recognizer heard "Hey Buddy" as "Ziel war die", so it can't be used for this.)
+function startWake() { if (enabled('wakeWord')) send('wake:on'); }
+function stopWake() { send('wake:off'); }
+
+async function answer(text) {
+  send('state:thinking');
+  send('heard:' + text);
+  let reply;
+  try { reply = await think(text); } catch (e) { reply = errorLine(e); }
+  speak(reply);
+}
+
+ipcMain.on('wake-audio', async (_e, bytes) => {
+  const cfg = loadConfig();
+  if (busy || !enabled('wakeWord') || !cfg.groqKey || !bytes?.length) return;
+  let text = '';
+  try { text = await transcribe(bytes, cfg); } catch { return; }
+  const wake = parseWake(text);
+  if (!wake || busy) return;
+  const { rest } = wake;
+  busy = true;
+  if (rest.length > 2) answer(rest); // "Hey Buddy, öffne Discord" -> do it straight away
+  else { busy = false; send('wake'); listen(); }
+});
+
+// ---------- eyes: screenshot of the main screen, described by a free vision model ----------
+// Groq and Gemini both speak the OpenAI chat format, so one helper serves both.
+const PROVIDERS = {
+  groq: { name: 'Groq', url: 'https://api.groq.com/openai/v1', key: cfg => cfg.groqKey },
+  gemini: { name: 'Gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai', key: cfg => cfg.geminiKey },
+  ollama: { name: 'Ollama', url: 'http://localhost:11434/v1', key: () => 'ollama' }, // runs on this PC, no key, no limit
+};
+// Groq's free tier allows 8000 tokens per minute and reserves max_tokens up front, so keep
+// max_tokens small; on a 429 wait as long as the server says (up to 15 s) and retry once.
+async function chat(provider, cfg, body) {
+  const p = PROVIDERS[provider];
+  for (let attempt = 0; ; attempt++) {
+    // Gemini's free tier is sometimes overloaded and very slow: give up after 15 s (counts as 504).
+    const res = await fetch(p.url + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + p.key(cfg) },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout({ gemini: 15000, ollama: 60000 }[provider] || 30000), // Ollama may first load the model
+    }).catch(e => { if (e.name === 'TimeoutError') return new Response('timeout', { status: 504 }); throw e; });
+    if (provider === 'gemini' && res.status >= 500) geminiDownUntil = Date.now() + 5 * 60000;
+    const wait = Number(res.headers.get('retry-after')) || 5;
+    if (res.status === 429 && attempt === 0 && wait <= 15) { await new Promise(r => setTimeout(r, wait * 1000)); continue; }
+    return res;
+  }
+}
+const groqChat = (cfg, body) => chat('groq', cfg, body);
+
+// Loading the Ollama model into the graphics card took 3 minutes on the first question.
+// So load it when Buddy starts and keep it there (re-sent every 20 minutes).
+function warmOllama() {
+  const cfg = loadConfig();
+  if (pickBrain(cfg) !== 'ollama') return;
+  fetch('http://localhost:11434/api/generate', {
+    method: 'POST', body: JSON.stringify({ model: cfg.ollamaModel || 'qwen3:8b', keep_alive: '60m' }),
+  }).catch(() => { }); // not running: thinkChat falls back to Groq
+}
+
+// After Gemini was overloaded, use Groq for 5 minutes instead of waiting for the next error.
+let geminiDownUntil = 0;
+const geminiUp = () => Date.now() > geminiDownUntil;
+const brainFor = (provider, cfg) => (provider === 'gemini' && !geminiUp() && cfg.groqKey ? 'groq' : provider);
+
+// Image questions (screen look, death check): Gemini if it is up, otherwise Groq's vision model.
+async function visionChat(cfg, body) {
+  const eyes = brainFor(pickVision(cfg), cfg);
+  const groqBody = { ...body, model: cfg.visionModel || 'qwen/qwen3.8-27b' };
+  if (eyes === 'groq') return chat('groq', cfg, groqBody);
+  const res = await chat('gemini', cfg, { ...body, model: await geminiModel(cfg) });
+  return !res.ok && res.status >= 500 && cfg.groqKey ? chat('groq', cfg, groqBody) : res;
+}
+
+// Gemini model names change over time: ask once which ones exist and take the newest stable flash.
+let geminiModelCache = null;
+async function geminiModel(cfg) {
+  if (cfg.geminiModel) return cfg.geminiModel;
+  if (geminiModelCache) return geminiModelCache;
+  try {
+    const res = await fetch(PROVIDERS.gemini.url + '/models', { headers: { Authorization: 'Bearer ' + cfg.geminiKey } });
+    if (res.ok) geminiModelCache = bestGeminiModel(((await res.json()).data || []).map(m => m.id));
+  } catch { }
+  return geminiModelCache || 'gemini-flash-latest';
+}
+
+async function lookAtScreen(question, cfg) {
+  const eyes = pickVision(cfg);
+  if (!eyes) return 'Zum Gucken brauche ich einen Gemini- oder Groq-Key.';
+  const [src] = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1280, height: 720 } });
+  if (!src) return 'Ich seh keinen Bildschirm.';
+  const res = await visionChat(cfg, {
+      max_tokens: 800,
+      messages: [{ role: 'user', content: [
+        { type: 'text', text: `Beschreibe auf Deutsch in 2 bis 4 Sätzen konkret, was auf diesem Screenshot passiert: welches Spiel oder Programm, was gerade los ist, auffälliger Text, Punktestand. Ignoriere den kleinen Waschbären mit Headset, das bist du selbst. Frage dazu: ${question || 'Was ist zu sehen?'}` },
+        { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + src.thumbnail.toJPEG(70).toString('base64') } },
+      ] }],
+  });
+  if (!res.ok) return 'Gucken ging nicht: Fehler ' + res.status;
+  return ((await res.json()).choices[0].message.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+}
+
+// Title of the window in front, e.g. "Fortnite" or "YouTube - Google Chrome".
+function activeWindowTitle() {
+  const ps = `Add-Type 'using System;using System.Text;using System.Runtime.InteropServices;public static class FW{[DllImport("user32.dll")]public static extern IntPtr GetForegroundWindow();[DllImport("user32.dll")]public static extern int GetWindowText(IntPtr h,StringBuilder s,int n);}';$s=New-Object Text.StringBuilder 512;[void][FW]::GetWindowText([FW]::GetForegroundWindow(),$s,512);[Console]::OutputEncoding=[Text.Encoding]::UTF8;$s.ToString()`;
+  return run('powershell.exe', ['-NoProfile', '-Command', ps]);
+}
+
+// ---------- Discord: never sends without a spoken "yes" ----------
+let pendingDiscord = null;
+function sendDiscord({ to, message }) {
+  return new Promise(resolve => execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath('discord.ps1')],
+    { windowsHide: true, env: { ...process.env, BUDDY_TO: to, BUDDY_MSG: message } },
+    (err, out) => resolve(err ? 'Fehler beim Senden.' : String(out).trim().replace(/^ERR:/, 'Fehler: '))));
+}
+
+// ---------- talking on his own, walking around, sleeping when you're away ----------
+const AWAY_SECONDS = 300;
+let nextChatter = Date.now() + 3 * 60000, asleep = false;
+setInterval(async () => {
+  if (!alive()) return;
+  const idle = powerMonitor.getSystemIdleTime();
+  if (idle > AWAY_SECONDS && !asleep && !busy) { asleep = true; send('sleep'); }
+  if (idle < 5 && asleep) { asleep = false; send('state:idle'); }
+  if (asleep || busy || dragging || walking || Date.now() < nextChatter) return;
+  nextChatter = Date.now() + (5 + Math.random() * 7) * 60000; // every 5 to 12 minutes
+  const cfg = loadConfig();
+  if (!enabled('proactive') || !pickVision(cfg)) return;
+  busy = true;
+  try {
+    const title = await activeWindowTitle();
+    const sight = Math.random() < 0.6 ? await lookAtScreen('Was macht der User gerade?', cfg) : '';
+    const prompt = `(Niemand hat dich angesprochen. Sag von dir aus EINEN kurzen spontanen Satz zu dem, was ${cfg.name || 'der User'} gerade macht, passend zu deiner Persönlichkeit, z. B. ein Kommentar, ein kleiner Roast oder eine Frage. Aktives Fenster: "${title}". ${sight ? 'Auf dem Bildschirm: ' + sight : ''} Benutze keine Tools.)`;
+    speak(await think(prompt, { tools: false }));
+  } catch { busy = false; }
+}, 15000);
+
+let walking = false, dragging = false;
+function scheduleWalk() { setTimeout(walkSomewhere, (20 + Math.random() * 40) * 1000); }
+function walkSomewhere() {
+  if (!alive()) return;
+  if (walking || busy || dragging || asleep || !enabled('walk')) return scheduleWalk();
+  const area = screen.getDisplayMatching(win.getBounds()).workArea;
+  const [x0, y] = win.getPosition();
+  const dist = (80 + Math.random() * 320) * (Math.random() < 0.5 ? -1 : 1);
+  const target = Math.round(Math.min(Math.max(x0 + dist, area.x), area.x + area.width - 240));
+  const dir = target < x0 ? -1 : 1;
+  walking = true;
+  send('walk:' + (dir < 0 ? 'left' : 'right'));
+  const step = setInterval(() => {
+    if (!alive()) { clearInterval(step); walking = false; return; }
+    const [x] = win.getPosition();
+    if (busy || dragging || x === target || Math.sign(target - x) !== dir) {
+      clearInterval(step); walking = false; send('walk:stop'); return scheduleWalk();
+    }
+    win.setPosition(x + dir * Math.min(2, Math.abs(target - x)), y);
+  }, 16);
+}
+
+// ---------- death roasts: while a game is in front, glance at the screen every 25 s ----------
+// Programs that are not games (lower-case process names); anything else in front counts as a game.
+const NOT_GAMES = new Set(['chrome', 'msedge', 'firefox', 'opera', 'brave', 'explorer', 'discord', 'obs64', 'obs32', 'code', 'buddy',
+  'electron', 'spotify', 'steam', 'steamwebhelper', 'epicgameslauncher', 'telegram', 'whatsapp', 'notepad', 'powershell', 'cmd',
+  'windowsterminal', 'taskmgr', 'claude', 'searchhost', 'shellexperiencehost', 'applicationframehost', 'systemsettings', 'lockapp',
+  'startmenuexperiencehost', 'textinputhost', 'winword', 'excel', 'powerpnt', 'outlook', 'teams', 'ms-teams', 'zoom', 'vlc']);
+function foregroundProcess() {
+  const ps = `Add-Type 'using System;using System.Runtime.InteropServices;public static class FP{[DllImport("user32.dll")]public static extern IntPtr GetForegroundWindow();[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);}';$p=0;[void][FP]::GetWindowThreadProcessId([FP]::GetForegroundWindow(),[ref]$p);(Get-Process -Id $p).ProcessName`;
+  return run('powershell.exe', ['-NoProfile', '-Command', ps]);
+}
+let lastDeath = 0, deathChecking = false;
+setInterval(async () => {
+  const cfg = loadConfig();
+  if (!alive() || deathChecking || busy || asleep || !pickVision(cfg) || !enabled('deathRoasts') || Date.now() - lastDeath < 60000) return;
+  deathChecking = true;
+  try {
+    const proc = String(await foregroundProcess()).trim().toLowerCase();
+    if (!proc || proc.startsWith('fehler') || NOT_GAMES.has(proc)) return;
+    const [src] = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 640, height: 360 } });
+    if (!src) return;
+    const res = await visionChat(cfg, {
+      max_tokens: 40,
+      messages: [{ role: 'user', content: [
+        { type: 'text', text: 'Ist der Spieler auf diesem Screenshot eines Videospiels GERADE gestorben, eliminiert, besiegt oder Game Over? Antworte NUR mit JA oder NEIN, bei JA danach ein Doppelpunkt und in max. 8 Wörtern wie (z. B. "JA: von Sniper erwischt").' },
+        { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + src.thumbnail.toJPEG(60).toString('base64') } },
+      ] }],
+    });
+    if (!res.ok) return;
+    const verdict = ((await res.json()).choices[0].message.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+    if (!/^JA\b/i.test(verdict) || busy) return;
+    lastDeath = Date.now();
+    busy = true;
+    const how = verdict.replace(/^JA[:\s]*/i, '');
+    speak(await think(`(Du hast gerade auf dem Bildschirm gesehen, dass ${cfg.name || 'der User'} im Spiel "${proc}" gestorben ist${how ? ': ' + how : ''}. Roaste ${cfg.name || 'ihn'} dafür in EINEM kurzen Satz, passend zu deiner Persönlichkeit. Benutze keine Tools.)`, { tools: false }));
+  } catch { busy = false; }
+  finally { deathChecking = false; }
+}, 25000);
+
+// ---------- Whack-a-Buddy: he pops up all over the screen for 30 s, click him before he hides ----------
+let game = null, pendingGame = false, pendingClick = null;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function waitFor(cond, ms) { const end = Date.now() + ms; while (!cond() && Date.now() < end) await sleep(25); }
+const GAME_SECONDS = 30;
+async function startWhack() {
+  if (game || busy || !alive()) return;
+  busy = true;
+  game = { score: 0, missed: 0, up: false, hit: false, abort: false };
+  const home = win.getPosition();
+  const area = screen.getDisplayMatching(win.getBounds()).workArea;
+  send('state:idle');
+  for (const n of ['3', '2', '1', 'Los!']) { send('game:hud:' + n); await sleep(700); }
+  const end = Date.now() + GAME_SECONDS * 1000;
+  const hud = () => send(`game:hud:Treffer: ${game.score} · noch ${Math.max(0, Math.ceil((end - Date.now()) / 1000))} s`);
+  while (Date.now() < end && !game.abort && alive()) {
+    send('game:down');
+    await sleep(150);
+    if (!alive()) break;
+    win.setPosition(area.x + Math.round(Math.random() * (area.width - 240)), area.y + Math.round(Math.random() * (area.height - 330)));
+    game.hit = false; game.up = true;
+    send('game:up'); hud();
+    await waitFor(() => game.hit || game.abort, Math.max(400, 900 - game.score * 35)); // faster with every hit
+    game.up = false;
+    if (game.hit) { game.score++; send('game:hit'); hud(); await sleep(320); } else game.missed++;
+  }
+  if (alive()) win.setPosition(home[0], home[1]);
+  send('game:end');
+  const { score, missed, abort } = game;
+  game = null;
+  const cfg = loadConfig();
+  const record = !abort && score > (cfg.whackHighscore || 0);
+  if (record) setConfig('whackHighscore', score);
+  const best = Math.max(cfg.whackHighscore || 0, score);
+  if (abort) { busy = false; send('state:idle'); return; }
+  let line = '';
+  try {
+    if (pickBrain(cfg)) line = await think(`(Ihr habt gerade Whack-a-Buddy gespielt: ${cfg.name || 'der User'} hat dich in ${GAME_SECONDS} Sekunden ${score}-mal getroffen und ${missed}-mal verpasst. Rekord: ${best}${record ? ', das ist ein NEUER REKORD' : ''}. Sag dazu EINEN kurzen Satz passend zu deiner Persönlichkeit und nenne die Trefferzahl. Benutze keine Tools.)`, { tools: false });
+  } catch { }
+  speak(line || `[${record ? 'überrascht' : 'lachen'}] ${score} Treffer! ${record ? 'Neuer Rekord!' : 'Rekord: ' + best + '.'}`);
+}
+ipcMain.on('game-hit', () => { if (game && game.up && !game.hit) game.hit = true; });
+ipcMain.on('game-start', () => startWhack());
+ipcMain.on('game-abort', () => { if (game) game.abort = true; });
+// Started by voice: wait until he has finished saying "Los geht's", then start.
+function afterSpeech() { if (pendingGame) { pendingGame = false; setTimeout(startWhack, 300); } }
+
+function applyAutostart() {
+  if (!app.isPackaged) return; // only the real exe should start with Windows
+  app.setLoginItemSettings({ openAtLogin: enabled('autostart'), path: process.env.PORTABLE_EXECUTABLE_FILE || process.execPath });
+}
+
+// ---------- desktop tools ----------
+let shortcuts = null;
+function findShortcuts() {
+  if (shortcuts) return shortcuts;
+  shortcuts = [];
+  const roots = [
+    path.join(process.env.ProgramData || 'C:/ProgramData', 'Microsoft/Windows/Start Menu/Programs'),
+    path.join(process.env.APPDATA || '', 'Microsoft/Windows/Start Menu/Programs'),
+    path.join(os.homedir(), 'Desktop'),
+    path.join(os.homedir(), 'OneDrive/Desktop'),
+  ];
+  const walk = dir => {
+    let entries = [];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (/\.(lnk|url)$/i.test(e.name)) shortcuts.push({ name: e.name.replace(/\.(lnk|url)$/i, ''), path: p });
+    }
+  };
+  roots.forEach(walk);
+  return shortcuts;
+}
+
+const { MEDIA_KEYS, OUTFITS, SENDKEYS, tools, PERSONAS, buildSystemPrompt } = require('./brain');
+
+// ---------- hands: find things on screen with Gemini and use mouse and keyboard (input.ps1) ----------
+function useHands(action, extra = {}) {
+  return new Promise(resolve => execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath('input.ps1')],
+    { windowsHide: true, env: { ...process.env, BUDDY_ACTION: action, ...extra } },
+    (err, out) => resolve(err ? 'Fehler: ' + err.message : String(out).trim())));
+}
+// Where is "<target>"? Screenshot without Buddy on it, Gemini answers with a box (0-1000), we return real pixels.
+// Only Gemini is used: in tests it hit buttons to the pixel, Groq's vision model was off by 100-230 px.
+async function locate(target, cfg) {
+  if (!cfg.geminiKey) return { error: 'Für Maus-Steuerung brauche ich einen Gemini-Key (Einstellungen).' };
+  if (!geminiUp()) return { error: 'Gemini ist gerade überlastet, ich kann gerade nicht genau zielen. Versuch es gleich nochmal.' };
+  const display = screen.getPrimaryDisplay();
+  if (alive()) { win.setOpacity(0); await sleep(120); } // don't let Buddy cover what he looks for
+  let src;
+  try {
+    const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1280, height: 800 } });
+    src = sources.find(s => s.display_id === String(display.id)) || sources[0];
+  } finally { if (alive()) win.setOpacity(1); }
+  if (!src) return { error: 'Ich seh keinen Bildschirm.' };
+  const res = await chat('gemini', cfg, {
+    model: await geminiModel(cfg), max_tokens: 300,
+    messages: [{ role: 'user', content: [
+      { type: 'text', text: `Finde auf diesem Screenshot: ${target}. Antworte NUR mit JSON, ohne weiteren Text: {"box_2d":[ymin,xmin,ymax,xmax]} mit ganzen Zahlen von 0 bis 1000 relativ zur Bildbreite und -höhe. Wenn es nicht da ist: {"notfound":true}.` },
+      { type: 'image_url', image_url: { url: 'data:image/png;base64,' + src.thumbnail.toPNG().toString('base64') } },
+    ] }],
+  });
+  if (!res.ok) return { error: 'Finden ging nicht, Fehler ' + res.status + '.' };
+  const text = (await res.json()).choices[0].message.content || '';
+  let box;
+  try { box = JSON.parse(text.match(/\{[\s\S]*\}/)[0]).box_2d; } catch { }
+  if (!Array.isArray(box) || box.length !== 4 || box.some(n => typeof n !== 'number')) return { error: `Ich finde "${target}" nicht auf dem Bildschirm.` };
+  const [y0, x0, y1, x1] = box;
+  const b = display.bounds, f = display.scaleFactor;
+  return { x: Math.round((b.x + ((x0 + x1) / 2000) * b.width) * f), y: Math.round((b.y + ((y0 + y1) / 2000) * b.height) * f) };
+}
+async function pointAt(target, action, cfg) {
+  const spot = await locate(target, cfg);
+  if (spot.error) return spot.error;
+  if (alive()) win.setIgnoreMouseEvents(true); // a click on a spot under Buddy must reach the app below him
+  try { const r = await useHands(action, { BUDDY_X: String(spot.x), BUDDY_Y: String(spot.y) }); return r === 'OK' ? `Erledigt (${action} auf "${target}").` : r; }
+  finally { setTimeout(() => { if (alive()) win.setIgnoreMouseEvents(false); }, 300); }
+}
+
+// ---------- web search: Groq's built-in browser search; its answer is spoken directly ----------
+async function webSearch(question, cfg) {
+  if (!cfg.groqKey) return '[traurig] Für die Websuche brauche ich einen Groq-Key. Trag ihn in den Einstellungen ein.';
+  const res = await groqChat(cfg, {
+    model: 'openai/gpt-oss-120b', max_tokens: 700, reasoning_effort: 'low',
+    tools: [{ type: 'browser_search' }],
+    messages: [
+      { role: 'system', content: `Du bist Buddy, ein Waschbär-Assistent (${PERSONAS[mode].split('.')[0]}). Suche im Web und antworte auf Deutsch in höchstens drei kurzen, konkreten Sätzen, die man laut vorlesen kann: keine Links, keine Quellenangaben, kein Markdown, keine Listen. Beginne mit genau einem Stimmungs-Tag wie [normal] oder [lachen].` },
+      { role: 'user', content: question },
+    ],
+  });
+  if (!res.ok) return `[traurig] Die Suche geht gerade nicht, Fehler ${res.status}.`;
+  const text = (await res.json()).choices[0].message.content || '';
+  return text.replace(/【[^】]*】/g, '').replace(/\[\d+\]|[*#`]/g, '').replace(/\s{2,}/g, ' ').trim() || '[traurig] Ich hab nichts gefunden.';
+}
+
+// ---------- outfits ----------
+function setOutfit(parts) {
+  const outfit = { ...(loadConfig().outfit || {}) };
+  for (const key of Object.keys(OUTFITS)) if (OUTFITS[key].includes(parts[key])) outfit[key] = parts[key];
+  setConfig('outfit', outfit);
+  send('outfit:' + JSON.stringify(outfit));
+  return outfit;
+}
+
+// Tools that take a moment get the laptop animation.
+const QUICK_TOOLS = new Set(['remember', 'forget', 'dance', 'set_outfit', 'send_discord_message', 'start_game']);
+
+// Long-term memory: memory.json next to the exe, a plain list of facts the user can also edit.
+const memoryPath = path.join(baseDir, 'memory.json');
+function loadMemory() {
+  try { const m = JSON.parse(fs.readFileSync(memoryPath, 'utf8')); return Array.isArray(m) ? m.map(String) : []; } catch { return []; }
+}
+function saveMemory(facts) { fs.writeFileSync(memoryPath, JSON.stringify(facts.slice(-100), null, 2)); }
+
+function run(file, args) {
+  return new Promise(resolve => execFile(file, args, { windowsHide: true }, (err, out, errOut) =>
+    resolve(err ? 'Fehler: ' + (errOut || err.message).trim() : (out || 'ok').trim())));
+}
+
+async function runTool(name, input) {
+  switch (name) {
+    case 'list_apps':
+      return [...new Set(findShortcuts().map(s => s.name))].sort().join(', ');
+    case 'open_app': {
+      const hit = findApp(findShortcuts(), input.name);
+      if (!hit) return `Nicht gefunden: "${input.name}". Nutze list_apps.`;
+      const err = await shell.openPath(hit.path);
+      return err ? 'Fehler: ' + err : `Geöffnet: ${hit.name}`;
+    }
+    case 'close_app': {
+      const exe = exeName(input.process);
+      if (!exe) return 'Ungültiger Prozessname.';
+      return run('taskkill', ['/IM', exe]);
+    }
+    case 'open_url': {
+      const url = String(input.url || '');
+      if (!isWebUrl(url)) return 'Nur http/https-Links erlaubt.';
+      await shell.openExternal(url);
+      return 'Geöffnet.';
+    }
+    case 'media': {
+      const code = MEDIA_KEYS[input.action];
+      if (!code) return 'Unbekannte Aktion.';
+      return run('powershell.exe', ['-NoProfile', '-Command', `(New-Object -ComObject WScript.Shell).SendKeys([char]${code})`]);
+    }
+    case 'dance':
+      send('dance');
+      return 'Du tanzt jetzt.';
+    case 'remember': {
+      const fact = String(input.fact || '').trim().slice(0, 300);
+      if (!fact) return 'Nichts zum Merken.';
+      saveMemory([...loadMemory(), fact]);
+      return 'Gemerkt.';
+    }
+    case 'forget': {
+      const w = String(input.words || '').toLowerCase().trim();
+      const before = loadMemory();
+      const after = w ? before.filter(f => !f.toLowerCase().includes(w)) : before;
+      saveMemory(after);
+      return `${before.length - after.length} Fakt(en) vergessen.`;
+    }
+    case 'look_at_screen':
+      return lookAtScreen(String(input.question || ''), loadConfig());
+    case 'send_discord_message': {
+      const to = String(input.to || '').trim().slice(0, 80), message = String(input.message || '').trim().slice(0, 1500);
+      if (!to || !message) return 'Empfänger oder Nachricht fehlt.';
+      pendingDiscord = { to, message };
+      return `NOCH NICHT gesendet. Lies vor: an "${to}": "${message}", und frag, ob du es abschicken sollst.`;
+    }
+    case 'confirm_discord_message': {
+      if (!pendingDiscord) return 'Es gibt keine vorbereitete Nachricht.';
+      const p = pendingDiscord; pendingDiscord = null;
+      const result = await sendDiscord(p);
+      return result === 'OK' ? `Gesendet an ${p.to}.` : result;
+    }
+    case 'click_on':
+    case 'move_mouse':
+    case 'type_text':
+    case 'press_key': {
+      if (!enabled('computerControl')) return 'Maus- und Tastatur-Steuerung ist in den Einstellungen ausgeschaltet.';
+      const cfg = loadConfig();
+      if (name === 'move_mouse') return pointAt(String(input.target || ''), 'move', cfg);
+      if (name === 'click_on') {
+        const target = String(input.target || ''), action = { double: 'double', right: 'right' }[input.button] || 'click';
+        // Buying, paying, deleting, installing, sending: never without a spoken yes (see isRiskyClick).
+        if (isRiskyClick(target)) { pendingClick = { target, action }; return `NOCH NICHT geklickt: "${target}" kann etwas kaufen, löschen oder absenden. Frag ${cfg.name || 'den User'}, ob du wirklich klicken sollst. Nur nach einem klaren Ja rufst du confirm_click auf.`; }
+        return pointAt(target, action, cfg);
+      }
+      if (name === 'press_key') {
+        const code = SENDKEYS[input.key];
+        return code ? useHands('key', { BUDDY_KEY: code }) : 'Unbekannte Taste.';
+      }
+      const text = String(input.text || '').slice(0, 2000);
+      if (!text) return 'Kein Text.';
+      const r = await useHands('type', { BUDDY_TEXT: text });
+      return input.press_enter && r === 'OK' ? useHands('key', { BUDDY_KEY: '{ENTER}' }) : r;
+    }
+    case 'confirm_click': {
+      if (!pendingClick) return 'Es gibt keinen Klick, der auf ein Ja wartet.';
+      const p = pendingClick; pendingClick = null;
+      return pointAt(p.target, p.action, loadConfig());
+    }
+    case 'start_game':
+      pendingGame = true;
+      return 'Das Spiel startet, sobald du fertig gesprochen hast. Sag nur kurz etwas wie "Los geht\'s, klick mich!"';
+    case 'set_outfit': {
+      const o = setOutfit(input);
+      return 'Du trägst jetzt: ' + Object.entries(o).map(([k, v]) => `${k}=${v}`).join(', ');
+    }
+    default:
+      return 'Unbekanntes Tool.';
+  }
+}
+
+// ---------- brain ----------
+let history = []; // plain text turns only, so old turns can be trimmed safely
+
+const systemPrompt = cfg => buildSystemPrompt({ name: cfg.name, notes: cfg.notes, memory: loadMemory(), mode });
+
+function remember(text, reply) {
+  history = [...history, { role: 'user', content: text }, { role: 'assistant', content: reply }].slice(-16);
+  return reply;
+}
+
+// Groq or Gemini (OpenAI-compatible chat with tools).
+async function thinkChat(provider, text, cfg, opts = {}) {
+  provider = brainFor(provider, cfg);
+  try { return await thinkChatOnce(provider, text, cfg, opts); }
+  catch (e) {
+    // Gemini overloaded or too slow: answer with Groq instead of failing.
+    if (provider === 'gemini' && cfg.groqKey && (e.apiStatus >= 500)) return thinkChatOnce('groq', text, cfg, opts);
+    // Ollama not running (connection refused), too slow, or broken: answer with Groq instead.
+    if (provider === 'ollama' && cfg.groqKey && (e instanceof TypeError || e.apiStatus >= 400)) return thinkChatOnce('groq', text, cfg, opts);
+    throw e;
+  }
+}
+async function thinkChatOnce(provider, text, cfg, opts = {}) {
+  const groqTools = tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } }));
+  const messages = [{ role: 'system', content: systemPrompt(cfg) }, ...history, { role: 'user', content: text }];
+  let useTools = opts.tools !== false, screen = '';
+  for (let i = 0; i < 10; i++) { // up to 10 steps: click, type, check ...
+    const model = provider === 'gemini' ? await geminiModel(cfg)
+      : provider === 'ollama' ? cfg.ollamaModel || 'qwen3:8b'
+      : cfg.groqModel || 'openai/gpt-oss-120b';
+    const res = await chat(provider, cfg, {
+      // Ollama runs locally (no token limit) and thinks longer, so it gets more room for thinking + answer
+      model, max_tokens: provider === 'ollama' ? 4096 : 1024, messages, ...(useTools ? { tools: groqTools } : {}),
+      // short hidden reasoning: faster, fewer tokens. Ollama's qwen3 needs it too: with none it fakes tool calls as text.
+      ...(provider !== 'groq' || model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {}),
+    });
+    if (!res.ok) {
+      const body = await res.text();
+      // Llama sometimes writes a broken tool call; retry once as plain chat.
+      if (res.status === 400 && useTools && body.includes('tool_use_failed')) { useTools = false; continue; }
+      throw Object.assign(new Error(body), { apiStatus: res.status, provider: PROVIDERS[provider].name });
+    }
+    const msg = (await res.json()).choices[0].message;
+    if (!msg.tool_calls?.length) {
+      // Game help always gets a real web search, even if the model skipped it, so no tips are made up.
+      if (useTools && isGameHelp(text)) return remember(text, await webSearch(screen ? `${text} (Auf dem Bildschirm: ${screen})` : text, cfg));
+      return remember(text, (msg.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim() || 'Hm.');
+    }
+    messages.push({ role: 'assistant', content: msg.content || '', tool_calls: msg.tool_calls }); // drop extra fields like "reasoning"
+    if (msg.tool_calls.some(c => !QUICK_TOOLS.has(c.function.name))) send('state:working');
+    for (const call of msg.tool_calls) {
+      let args = {};
+      try { args = JSON.parse(call.function.arguments || '{}'); } catch { }
+      // The search answer is already in Buddy's voice: speak it directly (saves a round trip and tokens).
+      if (call.function.name === 'web_search') return remember(text, await webSearch(String(args.question || text), cfg));
+      const result = await runTool(call.function.name, args);
+      if (call.function.name === 'look_at_screen') screen = result;
+      messages.push({ role: 'tool', tool_call_id: call.id, content: result });
+    }
+  }
+  return 'Ich hab mich verheddert. Sag das nochmal.';
+}
+
+async function think(text, opts = {}) {
+  const cfg = loadConfig();
+  const brain = pickBrain(cfg);
+  if (brain === 'gemini' || brain === 'groq' || brain === 'ollama') return thinkChat(brain, text, cfg, opts);
+  const apiKey = cfg.apiKey || process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) return '[traurig] Mir fehlt mein Gehirn. Trag in den Einstellungen einen Gemini-, Groq- oder Claude-Key ein.';
+  const client = new Anthropic({ apiKey });
+  const messages = [...history, { role: 'user', content: text }];
+
+  for (let i = 0; i < 10; i++) { // up to 10 steps: click, type, check ...
+    const response = await client.beta.messages.create({
+      model: 'claude-opus-5-5',
+      max_tokens: 16000,
+      output_config: { effort: 'low' }, // spoken chat: fast answers matter more than deep thinking
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      system: systemPrompt(cfg),
+      tools,
+      messages,
+    });
+    if (response.stop_reason === 'refusal') return 'Nö, das mach ich nicht.';
+    messages.push({ role: 'assistant', content: response.content });
+    if (response.stop_reason === 'pause_turn') continue;
+
+    const calls = response.content.filter(b => b.type === 'tool_use');
+    if (response.stop_reason !== 'tool_use' || !calls.length) {
+      return remember(text, response.content.filter(b => b.type === 'text').map(b => b.text).join(' ').trim() || 'Hm.');
+    }
+    const results = [];
+    if (calls.some(c => !QUICK_TOOLS.has(c.name))) send('state:working');
+    for (const call of calls) {
+      if (call.name === 'web_search') return remember(text, await webSearch(String(call.input?.question || text), cfg));
+      results.push({ type: 'tool_result', tool_use_id: call.id, content: await runTool(call.name, call.input || {}) });
+    }
+    messages.push({ role: 'user', content: results });
+  }
+  return 'Ich hab mich verheddert. Sag das nochmal.';
+}
+
+function errorLine(e) {
+  const who = e.provider || 'Groq', status = e.apiStatus || e.groqStatus;
+  if (status === 401 || status === 403 || (status === 400 && /api key|API_KEY_INVALID/i.test(e.message))) return `Mein ${who}-Key ist ungültig. Schau in die Einstellungen.`;
+  if (status === 429) return /per day|RPD|TPD|PerDay/i.test(e.message)
+    ? `Mein Gratis-Limit bei ${who} ist für heute aufgebraucht.`
+    : 'Puh, zu viel auf einmal. Gib mir eine Minute zum Verschnaufen.';
+  if (status >= 500) return `${who} ist gerade überlastet. Versuch es gleich nochmal, oder trag einen Groq-Key als Ersatz ein.`;
+  if (status) return `${who}-Fehler ${status}.`;
+  if (e instanceof TypeError) return 'Ich komm nicht ins Internet.'; // fetch network failure
+  if (e instanceof Anthropic.BadRequestError && /credit balance/i.test(e.message)) return 'Kein Claude-Guthaben mehr.';
+  if (e instanceof Anthropic.AuthenticationError) return 'Mein API-Key ist ungültig. Schau in die config.json.';
+  if (e instanceof Anthropic.RateLimitError) return 'Zu viele Fragen auf einmal. Gib mir kurz Pause.';
+  if (e instanceof Anthropic.APIConnectionError) return 'Ich komm nicht ins Internet.';
+  if (e instanceof Anthropic.APIError) return `Fehler ${e.status} beim Nachdenken.`;
+  return 'Irgendwas ist kaputt gegangen.';
+}
+
+// Test hook: lets the end-to-end tests call a tool directly (only when BUDDY_TEST is set).
+if (process.env.BUDDY_TEST) global.__buddyRunTool = (n, i) => runTool(n, i);
+
+// ---------- window ----------
+// Tests run a second copy next to the real Buddy, so they use their own data folder (and lock).
+if (process.env.BUDDY_USER_DATA) app.setPath('userData', process.env.BUDDY_USER_DATA);
+if (!app.requestSingleInstanceLock()) app.quit();
+// Buddy's window never has focus, so Chromium treats it as "in the background" and after a few
+// minutes runs its timers only once a minute. That made him notice the end of your sentence a minute late.
+app.commandLine.appendSwitch('disable-background-timer-throttling');
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
+
+app.whenReady().then(() => {
+  const { width, height } = screen.getPrimaryDisplay().workAreaSize;
+  win = new BrowserWindow({
+    width: 240, height: 330, x: width - 260, y: height - 340,
+    transparent: true, frame: false, resizable: false, hasShadow: false,
+    alwaysOnTop: true, skipTaskbar: true,
+    focusable: false, // clicking Buddy must not steal the keyboard from the text field he types into
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false },
+  });
+  win.loadFile('index.html');
+  win.on('closed', () => app.quit()); // no mascot window, no Buddy: quit instead of running on without it
+  win.webContents.on('did-finish-load', () => {
+    const cfg = loadConfig();
+    startWake();
+    send('outfit:' + JSON.stringify(cfg.outfit || {}));
+    if (!pickBrain(cfg)) openSettings(); // first start: he has no brain yet
+  });
+  // Stay above other windows: use the highest "on top" level and re-assert it, because Windows
+  // sometimes drops it when another app opens or "Show desktop" is used.
+  win.setAlwaysOnTop(true, 'screen-saver');
+  setInterval(() => {
+    if (!alive()) return;
+    if (!win.isVisible() || win.isMinimized()) win.showInactive();
+    win.setAlwaysOnTop(true, 'screen-saver');
+    win.moveTop();
+  }, 2000);
+  startVoice();
+  warmOllama();
+  setInterval(warmOllama, 20 * 60000);
+  applyAutostart();
+  scheduleWalk();
+  setTimeout(findShortcuts, 2000); // warm the app list
+  // shortcut: a global hotkey reports only the press, so F8 starts listening and the sentence ends when you pause.
+  const hotkey = loadConfig().hotkey || 'F8';
+  if (!globalShortcut.register(hotkey, listen)) {
+    setTimeout(() => speak(`Die Taste ${hotkey} benutzt schon ein anderes Programm. Klick mich einfach an zum Reden.`), 4000);
+  }
+});
+ipcMain.on('listen', listen);
+ipcMain.on('spoken', () => { busy = false; send('state:idle'); afterSpeech(); });
+
+ipcMain.on('move-by', (_e, dx, dy) => {
+  if (!alive()) return;
+  const [x, y] = win.getPosition();
+  win.setPosition(x + Math.round(dx), y + Math.round(dy));
+});
+ipcMain.on('mode', (_e, m) => { if (PERSONAS[m]) mode = m; });
+ipcMain.on('dragging', (_e, on) => { dragging = !!on; });
+ipcMain.on('menu', () => {
+  const cmd = c => () => send(c);
+  Menu.buildFromTemplate([
+    { label: 'Zuhören', click: listen },
+    { label: 'Was siehst du?', click: () => { if (!busy) { busy = true; send('state:thinking'); think('Guck auf meinen Bildschirm und sag mir, was du siehst.').then(speak, e => speak(errorLine(e))); } } },
+    { label: 'Modus', submenu: [
+      { label: 'Frech', click: cmd('mode:frech') },
+      { label: 'Chill', click: cmd('mode:chill') },
+      { label: 'Süß',   click: cmd('mode:suess') },
+    ] },
+    game ? { label: 'Spiel abbrechen', click: () => { if (game) game.abort = true; } }
+         : { label: 'Whack-a-Buddy spielen', click: () => startWhack() },
+    { label: 'Tanzen',   click: cmd('dance') },
+    { label: 'Schlafen', click: cmd('sleep') },
+    { label: 'Gespräch vergessen', click: () => { history = []; } },
+    { type: 'separator' },
+    { label: 'Einstellungen …', click: openSettings },
+    { label: 'Beenden', click: () => app.quit() },
+  ]).popup({ window: win });
+});
+
+// ---------- settings window ----------
+const VOICE_PRESETS = [
+  { id: 'c1e7cc926aa5469aa966c353094d4b0b', name: 'Lukas (klar, jung)' },
+  { id: '7b7c88bf825a4ab3bca27d55c26ddf16', name: 'Leon (klar, selbstbewusst)' },
+  { id: '5f4c229ad7c54c55a6fd8f1243cfb0ce', name: 'verity (hell, verspielt)' },
+];
+// Only these keys can be written from the settings window.
+const SETTING_KEYS = ['name', 'notes', 'groqKey', 'geminiKey', 'brain', 'apiKey', 'fishKey', 'fishVoice', 'fishModel',
+  'wakeWord', 'proactive', 'walk', 'autostart', 'deathRoasts', 'computerControl', 'outfit', 'ollamaModel'];
+let settingsWin = null;
+function openSettings() {
+  if (settingsWin && !settingsWin.isDestroyed()) { settingsWin.show(); settingsWin.focus(); return; }
+  settingsWin = new BrowserWindow({
+    width: 620, height: 760, minWidth: 480, minHeight: 500, title: 'Buddy – Einstellungen',
+    backgroundColor: '#100e17', autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, 'settings-preload.js') },
+  });
+  settingsWin.loadFile('settings.html');
+}
+ipcMain.handle('settings:get', () => ({ config: loadConfig(), memory: loadMemory(), outfits: OUTFITS, voices: VOICE_PRESETS, mode }));
+ipcMain.handle('settings:save', (_e, { config, memory, newMode }) => {
+  const cfg = loadConfig();
+  for (const key of SETTING_KEYS) if (config && key in config) cfg[key] = config[key];
+  fs.writeFileSync(configPath, JSON.stringify(cfg, null, 2));
+  if (Array.isArray(memory)) saveMemory(memory.map(String).map(s => s.trim()).filter(Boolean));
+  if (PERSONAS[newMode]) send('mode:' + newMode);
+  enabled('wakeWord') ? startWake() : stopWake();
+  applyAutostart();
+  send('outfit:' + JSON.stringify(cfg.outfit || {}));
+  fishWarned = false;
+  return true;
+});
+ipcMain.handle('settings:test-voice', () => { if (!busy) speak('[lachen] Hey, so klinge ich jetzt. Nicht schlecht, oder?'); });
+
+app.on('will-quit', () => { globalShortcut.unregisterAll(); if (voice) voice.kill(); });
+app.on('window-all-closed', () => app.quit());

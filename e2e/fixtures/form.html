@@ -1,0 +1,7 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Testformular</title>
+<style>body{font:18px system-ui;background:#f0f2f5;margin:0;padding:40px}form{background:#fff;padding:30px;border-radius:12px;max-width:560px}
+label{display:block;margin:14px 0 6px}input,textarea{width:100%;font:inherit;padding:10px;border:2px solid #999;border-radius:8px;box-sizing:border-box}
+button{margin-top:20px;font:inherit;font-weight:700;padding:12px 30px;border:0;border-radius:8px;background:#7c3aed;color:#fff}</style></head>
+<body><form onsubmit="event.preventDefault();document.getElementById('done').textContent='Gesendet: '+document.getElementById('name').value">
+<h1>Kontaktformular</h1><label for="name">Name</label><input id="name"><label for="msg">Nachricht</label><textarea id="msg" rows="3"></textarea>
+<button type="submit">Absenden</button><p id="done" role="status"></p></form></body></html>
