@@ -698,6 +698,7 @@ if (process.env.BUDDY_TEST) global.__buddyRunTool = (n, i) => runTool(n, i);
 if (process.env.BUDDY_USER_DATA) app.setPath('userData', process.env.BUDDY_USER_DATA);
 const firstCopy = app.requestSingleInstanceLock();
 if (!firstCopy) app.quit();
+app.on('second-instance', () => { if (alive()) win.showInactive(); openSettings(); });
 // Buddy's window never has focus, so Chromium treats it as "in the background" and after a few
 // minutes runs its timers only once a minute. That made him notice the end of your sentence a minute late.
 app.commandLine.appendSwitch('disable-background-timer-throttling');
@@ -706,9 +707,9 @@ app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 
 app.whenReady().then(() => {
   if (!firstCopy) return;
-  const { width, height } = screen.getPrimaryDisplay().workAreaSize;
+  const area = screen.getPrimaryDisplay().workArea;
   win = new BrowserWindow({
-    width: 240, height: 330, x: width - 260, y: height - 340,
+    width: 240, height: 330, x: area.x + area.width - 260, y: area.y + Math.max(0, area.height - 340),
     transparent: true, frame: false, resizable: false, hasShadow: false,
     alwaysOnTop: true, skipTaskbar: true,
     focusable: false, // clicking Buddy must not steal the keyboard from the text field he types into
@@ -788,8 +789,9 @@ const SETTING_KEYS = ['name', 'notes', 'groqKey', 'geminiKey', 'brain', 'apiKey'
 let settingsWin = null;
 function openSettings(welcome = false) {
   if (settingsWin && !settingsWin.isDestroyed()) { settingsWin.show(); settingsWin.focus(); return; }
+  const area = screen.getPrimaryDisplay().workArea;
   settingsWin = new BrowserWindow({
-    width: 620, height: 760, minWidth: 480, minHeight: 500, title: 'Buddy – Einstellungen',
+    width: Math.min(620, area.width), height: Math.min(760, area.height), minWidth: 400, minHeight: 400, center: true, title: 'Buddy – Einstellungen',
     backgroundColor: '#100e17', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'settings-preload.js') },
   });
