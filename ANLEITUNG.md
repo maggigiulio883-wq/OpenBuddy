@@ -14,7 +14,7 @@ Läuft auf **Windows 10 und 11**.
 2. Leg sie in einen eigenen Ordner, z. B. `Dokumente\OpenBuddy`. Dort speichert Buddy später auch seine Einstellungen.
 3. Doppelklick auf `Buddy.exe`.
    - Windows warnt beim ersten Start vielleicht („Der Computer wurde geschützt“), weil die exe nicht signiert ist. Klick dann auf **Weitere Informationen → Trotzdem ausführen**.
-4. Buddy erscheint unten rechts, und das Einstellungsfenster öffnet sich automatisch.
+4. Buddy erscheint unten rechts, und das Einstellungsfenster öffnet sich automatisch mit einer **Begrüßung**: Gib dort deinen **Namen** ein (Pflicht) und am besten gleich einen Key (siehe nächster Abschnitt). Nach dem Speichern begrüßt Buddy dich mit Namen.
 
 ### Variante B: aus dem Quellcode
 
