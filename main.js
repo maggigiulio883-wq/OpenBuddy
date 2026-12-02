@@ -41,6 +41,8 @@ function startVoice() {
     else if (line.startsWith('TEXT:') && onHeard) { const cb = onHeard; onHeard = null; cb(line.slice(5).trim()); }
   });
   voice.on('exit', () => { earsReady = voiceUp = false; busy = false; });
+  voice.on('error', () => { earsReady = voiceUp = false; });
+  voice.stdin.on('error', () => { });
 }
 
 const VOICE_STYLE = { frech: '2|+10%', chill: '-1|-10%', suess: '2|+40%' }; // rate|pitch per mode
@@ -114,7 +116,7 @@ ipcMain.on('recorded', async (_e, bytes) => {
 
 // ---------- wake word: the window sends short speech snippets, Whisper checks them for "Buddy" ----------
 // (The Windows recognizer heard "Hey Buddy" as "Ziel war die", so it can't be used for this.)
-function startWake() { if (enabled('wakeWord')) send('wake:on'); }
+function startWake() { if (enabled('wakeWord') && loadConfig().groqKey) send('wake:on'); else stopWake(); }
 function stopWake() { send('wake:off'); }
 
 async function answer(text) {
@@ -289,6 +291,7 @@ setInterval(async () => {
   const cfg = loadConfig();
   if (!alive() || deathChecking || busy || asleep || !pickVision(cfg) || !enabled('deathRoasts') || Date.now() - lastDeath < 60000) return;
   deathChecking = true;
+  let mine = false; // only undo "busy" if this check set it
   try {
     const proc = String(await foregroundProcess()).trim().toLowerCase();
     if (!proc || proc.startsWith('fehler') || NOT_GAMES.has(proc)) return;
@@ -305,10 +308,10 @@ setInterval(async () => {
     const verdict = ((await res.json()).choices[0].message.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
     if (!/^JA\b/i.test(verdict) || busy) return;
     lastDeath = Date.now();
-    busy = true;
+    busy = mine = true;
     const how = verdict.replace(/^JA[:\s]*/i, '');
     speak(await think(`(Du hast gerade auf dem Bildschirm gesehen, dass ${cfg.name || 'der User'} im Spiel "${proc}" gestorben ist${how ? ': ' + how : ''}. Roaste ${cfg.name || 'ihn'} dafür in EINEM kurzen Satz, passend zu deiner Persönlichkeit. Benutze keine Tools.)`, { tools: false }));
-  } catch { busy = false; }
+  } catch { if (mine) busy = false; }
   finally { deathChecking = false; }
 }, 25000);
 
@@ -693,7 +696,8 @@ if (process.env.BUDDY_TEST) global.__buddyRunTool = (n, i) => runTool(n, i);
 // ---------- window ----------
 // Tests run a second copy next to the real Buddy, so they use their own data folder (and lock).
 if (process.env.BUDDY_USER_DATA) app.setPath('userData', process.env.BUDDY_USER_DATA);
-if (!app.requestSingleInstanceLock()) app.quit();
+const firstCopy = app.requestSingleInstanceLock();
+if (!firstCopy) app.quit();
 // Buddy's window never has focus, so Chromium treats it as "in the background" and after a few
 // minutes runs its timers only once a minute. That made him notice the end of your sentence a minute late.
 app.commandLine.appendSwitch('disable-background-timer-throttling');
@@ -701,6 +705,7 @@ app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 
 app.whenReady().then(() => {
+  if (!firstCopy) return;
   const { width, height } = screen.getPrimaryDisplay().workAreaSize;
   win = new BrowserWindow({
     width: 240, height: 330, x: width - 260, y: height - 340,
@@ -766,7 +771,7 @@ ipcMain.on('menu', () => {
     { label: 'Schlafen', click: cmd('sleep') },
     { label: 'Gespräch vergessen', click: () => { history = []; } },
     { type: 'separator' },
-    { label: 'Einstellungen …', click: openSettings },
+    { label: 'Einstellungen …', click: () => openSettings() },
     { label: 'Beenden', click: () => app.quit() },
   ]).popup({ window: win });
 });
@@ -798,7 +803,7 @@ ipcMain.handle('settings:save', (_e, { config, memory, newMode }) => {
   fs.writeFileSync(configPath, JSON.stringify(cfg, null, 2));
   if (Array.isArray(memory)) saveMemory(memory.map(String).map(s => s.trim()).filter(Boolean));
   if (PERSONAS[newMode]) send('mode:' + newMode);
-  enabled('wakeWord') ? startWake() : stopWake();
+  startWake();
   applyAutostart();
   send('outfit:' + JSON.stringify(cfg.outfit || {}));
   fishWarned = false;
