@@ -21,8 +21,8 @@ Läuft auf **Windows 10 und 11**.
 Du brauchst [Node.js](https://nodejs.org) (Version 20 oder neuer).
 
 ```powershell
-git clone https://github.com/DEINNAME/openbuddy.git
-cd openbuddy
+git clone https://github.com/maggigiulio883-wq/OpenBuddy.git
+cd OpenBuddy
 npm install
 npm start
 ```
