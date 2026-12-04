@@ -1,24 +1,24 @@
-# OpenBuddy – Anleitung
+# OpenBuddy – Guide
 
-OpenBuddy ist ein kleiner Waschbär mit lila Headset, der auf deinem Bildschirm wohnt. Du redest mit ihm, er antwortet mit Stimme, roastet dich, hilft dir beim Zocken und kann deinen PC steuern.
+OpenBuddy is a little raccoon with a purple headset who lives on your screen. You talk to him, he answers out loud, roasts you, helps you while gaming, and can control your PC.
 
-Läuft auf **Windows 10 und 11**.
+Runs on **Windows 10 and 11**. Buddy speaks and listens in **German**.
 
 ---
 
-## 1. Installieren
+## 1. Install
 
-### Variante A: fertige exe (am einfachsten)
+### Option A: ready-made exe (easiest)
 
-1. Lade `Buddy.exe` unter **Releases** herunter.
-2. Leg sie in einen eigenen Ordner, z. B. `Dokumente\OpenBuddy`. Dort speichert Buddy später auch seine Einstellungen.
-3. Doppelklick auf `Buddy.exe`.
-   - Windows warnt beim ersten Start vielleicht („Der Computer wurde geschützt“), weil die exe nicht signiert ist. Klick dann auf **Weitere Informationen → Trotzdem ausführen**.
-4. Buddy erscheint unten rechts, und das Einstellungsfenster öffnet sich automatisch mit einer **Begrüßung**: Gib dort deinen **Namen** ein (Pflicht) und am besten gleich einen Key (siehe nächster Abschnitt). Nach dem Speichern begrüßt Buddy dich mit Namen.
+1. Download `Buddy.exe` from **Releases**.
+2. Put it in its own folder, e.g. `Documents\OpenBuddy`. Buddy saves his settings there too.
+3. Double-click `Buddy.exe`.
+   - Windows may warn you on the first start ("Windows protected your PC") because the exe is not signed. Click **More info → Run anyway**.
+4. Buddy appears in the bottom right, and the settings window opens with a **welcome screen**: enter your **name** (required) and ideally a key right away (see the next section). After saving, Buddy greets you by name.
 
-### Variante B: aus dem Quellcode
+### Option B: from source
 
-Du brauchst [Node.js](https://nodejs.org) (Version 20 oder neuer).
+You need [Node.js](https://nodejs.org) (version 20 or newer).
 
 ```powershell
 git clone https://github.com/maggigiulio883-wq/OpenBuddy.git
@@ -27,118 +27,118 @@ npm install
 npm start
 ```
 
-Eigene exe bauen: `npm run dist` → die Datei liegt danach in `dist\Buddy.exe`.
+Build your own exe: `npm run dist` → the file ends up in `dist\Buddy.exe`.
 
 ---
 
-## 2. Gehirn einrichten (kostenlos)
+## 2. Set up a brain (free)
 
-Buddy braucht mindestens **einen** Key. Alles wird im Einstellungsfenster eingetragen (Rechtsklick auf Buddy → **Einstellungen …**) und nur auf deinem PC gespeichert.
+Buddy needs at least **one** key. Everything is entered in the settings window (right-click Buddy → **Einstellungen …**) and stored only on your PC.
 
-| Key | wofür | wo bekommst du ihn |
+| Key | used for | where to get it |
 |---|---|---|
-| **Groq** (empfohlen) | Denken, Zuhören, „Hey Buddy“, Websuche | [console.groq.com](https://console.groq.com) → API Keys |
-| **Gemini** | Bildschirm sehen, genau klicken | [aistudio.google.com](https://aistudio.google.com) → Get API key |
-| **Fish Audio** (optional) | schönere Stimme | [fish.audio](https://fish.audio) → API Keys |
-| **Claude** (optional, kostet) | Denken | [console.anthropic.com](https://console.anthropic.com) |
+| **Groq** (recommended) | thinking, listening, "Hey Buddy", web search | [console.groq.com](https://console.groq.com) → API Keys |
+| **Gemini** | seeing the screen, clicking precisely | [aistudio.google.com](https://aistudio.google.com) → Get API key |
+| **Fish Audio** (optional) | a nicer voice | [fish.audio](https://fish.audio) → API Keys |
+| **Claude** (optional, paid) | thinking | [console.anthropic.com](https://console.anthropic.com) |
 
-**Empfehlung:** Groq + Gemini eintragen und bei „Wer denkt?“ **Automatisch** lassen. Dann denkt Groq und Gemini sieht.
+**Recommended:** enter Groq + Gemini and leave "Wer denkt?" (who thinks) on **Automatisch**. Then Groq thinks and Gemini sees.
 
-> Gib deine Keys niemals weiter und lade deine `config.json` nirgends hoch.
+> Never share your keys and never upload your `config.json`.
 
-### Ohne Limit: Ollama (läuft auf deinem PC)
+### No limits: Ollama (runs on your PC)
 
-1. [Ollama](https://ollama.com/download) installieren.
-2. In PowerShell: `ollama pull qwen3:8b` (etwa 5 GB).
-3. In Buddys Einstellungen bei „Wer denkt?“ **Ollama** wählen.
+1. Install [Ollama](https://ollama.com/download).
+2. In PowerShell: `ollama pull qwen3:8b` (about 5 GB).
+3. In Buddy's settings, set "Wer denkt?" to **Ollama**.
 
-Ollama braucht keinen Key und hat kein Limit, ist aber langsamer (etwa 10 Sekunden pro Antwort) und braucht eine Grafikkarte mit etwa 8 GB. Läuft Ollama nicht, antwortet automatisch Groq.
+Ollama needs no key and has no limit, but it is slower (about 10 seconds per answer) and needs a graphics card with about 8 GB. If Ollama is not running, Groq answers automatically.
 
 ---
 
-## 3. Mit Buddy reden
+## 3. Talking to Buddy
 
-- **„Hey Buddy“** sagen, kurz warten, dann deinen Satz. Oder in einem Rutsch: „Hey Buddy, öffne Discord“.
-- **F8** drücken oder **Buddy anklicken**, dann sprechen. Wenn du eine kurze Pause machst, weiß er, dass du fertig bist.
-- Während er denkt, zeigt seine Sprechblase, was er verstanden hat.
+- Say **"Hey Buddy"**, pause briefly, then say your sentence. Or all at once: "Hey Buddy, öffne Discord".
+- Press **F8** or **click Buddy**, then speak. When you pause briefly, he knows you are done.
+- While he thinks, his speech bubble shows what he understood.
 
-**Beispiele:**
+**Examples** (Buddy understands German):
 
-| du sagst | Buddy macht |
+| you say | Buddy does |
 |---|---|
-| „Roaste mich“ | macht dich (liebevoll) fertig |
-| „Öffne OBS“ | startet OBS |
-| „Mach lauter“ / „Nächstes Lied“ | Lautstärke und Musik |
-| „Was siehst du?“ | beschreibt deinen Bildschirm |
-| „Wie komm ich an dem Boss vorbei?“ | guckt aufs Spiel und sucht im Web |
-| „Klick ins Suchfeld und such nach Minecraft“ | bewegt die Maus, klickt, tippt |
-| „Schreib Max auf Discord, dass ich später komme“ | liest die Nachricht vor und schickt sie **erst nach deinem „Ja“** |
-| „Merk dir, ich spiele am liebsten Valorant“ | merkt es sich dauerhaft |
-| „Zieh dir eine Krone an“ | wechselt sein Outfit |
-| „Lass Whack-a-Buddy spielen“ | startet das Minispiel |
+| "Roaste mich" (roast me) | roasts you (lovingly) |
+| "Öffne OBS" (open OBS) | starts OBS |
+| "Mach lauter" / "Nächstes Lied" (louder / next song) | volume and music |
+| "Was siehst du?" (what do you see?) | describes your screen |
+| "Wie komm ich an dem Boss vorbei?" (how do I beat this boss?) | looks at the game and searches the web |
+| "Klick ins Suchfeld und such nach Minecraft" (click the search box and search for Minecraft) | moves the mouse, clicks, types |
+| "Schreib Max auf Discord, dass ich später komme" (tell Max on Discord I'll be late) | reads the message back and sends it **only after your "Ja"** |
+| "Merk dir, ich spiele am liebsten Valorant" (remember, my favorite game is Valorant) | remembers it permanently |
+| "Zieh dir eine Krone an" (put on a crown) | changes his outfit |
+| "Lass Whack-a-Buddy spielen" (let's play Whack-a-Buddy) | starts the mini game |
 
 ---
 
-## 4. Bedienung mit der Maus
+## 4. Mouse controls
 
-- **Ziehen:** Buddy verschieben
-- **Klick:** mit ihm reden
-- **Doppelklick:** er tanzt
-- **Rechtsklick:** Menü (Zuhören, „Was siehst du?“, Modus, Whack-a-Buddy, Tanzen, Schlafen, Einstellungen, Beenden)
-
----
-
-## 5. Einstellungen
-
-- **Du:** dein Name und „Über dich“. Je mehr Buddy über dich weiß, desto besser die Roasts.
-- **Buddy:** Persönlichkeit (**Frech**, **Chill**, **Süß**) und Outfit (Hüte, Brillen, Hoodie, Fliege).
-- **Stimme:** Fish-Audio-Key und Stimme wählen, „Stimme testen“.
-- **Gehirn:** Keys und „Wer denkt?“.
-- **Funktionen** (jede einzeln an/aus):
-  - Auf „Hey Buddy“ hören
-  - Maus & Tastatur steuern
-  - Tod-Roasts (beim Zocken)
-  - Von sich aus reden
-  - Rumlaufen
-  - Mit Windows starten
-- **Gedächtnis:** alles, was Buddy sich gemerkt hat. Hier kannst du Einträge löschen oder neue hinzufügen.
+- **Drag:** move Buddy
+- **Click:** talk to him
+- **Double-click:** he dances
+- **Right-click:** menu (listen, "what do you see?", mode, Whack-a-Buddy, dance, sleep, settings, quit)
 
 ---
 
-## 6. Sicherheit
+## 5. Settings
 
-- Buddy klickt **nie** ohne dein „Ja“ auf Kaufen, Bezahlen, Warenkorb, Bestellen, Löschen, Installieren, Senden oder Absenden. Das ist fest im Code eingebaut, egal welche KI gerade denkt.
-- Discord-Nachrichten schickt er nur nach deinem „Ja“.
-- Passwörter und Kartendaten tippt er nicht.
-- Maus- und Tastatursteuerung lässt sich in den Einstellungen komplett ausschalten.
-- Deine Keys, Einstellungen und Erinnerungen liegen nur auf deinem PC (`config.json` und `memory.json` neben der exe).
-
-**Was an Dienste geht:** Sprachschnipsel gehen an Groq (Whisper), Screenshots beim „Gucken“ an Gemini bzw. Groq, und deine Fragen an das gewählte Gehirn. Mit Ollama bleibt das Denken komplett auf deinem PC.
+- **Du (You):** your name and "Über dich" (about you). The more Buddy knows about you, the better the roasts.
+- **Buddy:** personality (**Frech** = cheeky, **Chill**, **Süß** = sweet) and outfit (hats, glasses, hoodie, bow tie).
+- **Stimme (Voice):** Fish Audio key, pick a voice, "Stimme testen" (test voice).
+- **Gehirn (Brain):** keys and "Wer denkt?" (who thinks).
+- **Funktionen (Features)**, each can be switched on or off:
+  - listen for "Hey Buddy"
+  - control mouse & keyboard
+  - death roasts (while gaming)
+  - talk on his own
+  - walk around
+  - start with Windows
+- **Gedächtnis (Memory):** everything Buddy has remembered. You can delete entries or add new ones.
 
 ---
 
-## 7. Probleme
+## 6. Safety
 
-| Problem | Lösung |
+- Buddy **never** clicks Buy, Pay, Cart, Order, Delete, Install, Send or Submit without your "Ja" (yes). This is built into the code, whichever AI is thinking.
+- He sends Discord messages only after your "Ja".
+- He does not type passwords or card details.
+- Mouse and keyboard control can be switched off completely in the settings.
+- Your keys, settings and memories stay on your PC only (`config.json` and `memory.json` next to the exe).
+
+**What is sent to services:** speech snippets go to Groq (Whisper), screenshots when he "looks" go to Gemini or Groq, and your questions go to the brain you picked. With Ollama, the thinking stays entirely on your PC.
+
+---
+
+## 7. Troubleshooting
+
+| Problem | Fix |
 |---|---|
-| „Mir fehlt mein Gehirn“ | In den Einstellungen einen Groq-, Gemini- oder Claude-Key eintragen. |
-| „Limit aufgebraucht“ / „zu viel auf einmal“ | Groq-Gratislimit erreicht. Kurz warten, oder Ollama einrichten. |
-| „Gemini ist gerade überlastet“ | Passiert bei Google manchmal. Buddy nimmt dann automatisch Groq. |
-| Er reagiert nicht auf „Hey Buddy“ | Prüfen, ob ein Groq-Key eingetragen ist und der Schalter an ist. Deutlich „Hey Buddy“ sagen, dann kurz Pause. |
-| F8 geht nicht | Ein anderes Programm benutzt F8. Klick Buddy stattdessen an. |
-| Er spricht mit der falschen Stimme | In den Einstellungen bei „Stimme“ eine feste Stimme wählen. |
-| Fish-Fehler 402 | Kein Fish-Guthaben. In der `config.json` `"fishModel": "s2.1-pro-free"` eintragen. |
-| Er findet beim Klicken nichts | Für Maus-Steuerung braucht er einen **Gemini**-Key. Beschreib das Ziel genauer („der blaue Anmelden-Button oben rechts“). |
+| "Mir fehlt mein Gehirn" (I'm missing my brain) | Enter a Groq, Gemini or Claude key in the settings. |
+| "Limit aufgebraucht" / "zu viel auf einmal" (limit used up / too much at once) | Groq's free limit was reached. Wait a bit, or set up Ollama. |
+| "Gemini ist gerade überlastet" (Gemini is overloaded) | Happens at Google sometimes. Buddy switches to Groq automatically. |
+| He doesn't react to "Hey Buddy" | Check that a Groq key is entered and the switch is on. Say "Hey Buddy" clearly, then pause briefly. |
+| F8 doesn't work | Another program uses F8. Click Buddy instead. |
+| He speaks with the wrong voice | Pick a fixed voice under "Stimme" in the settings. |
+| Fish error 402 | No Fish credit. Add `"fishModel": "s2.1-pro-free"` to `config.json`. |
+| He can't find what to click | Mouse control needs a **Gemini** key. Describe the target more precisely ("der blaue Anmelden-Button oben rechts" – the blue sign-in button top right). |
 
 ---
 
-## 8. Für Entwickler
+## 8. For developers
 
 ```powershell
-node --test           # Logik-Tests, ohne Internet
-npx playwright test   # Fenster, Einstellungen, Spiel, App-Start
+node --test           # logic tests, no internet
+npx playwright test   # windows, settings, game, app start-up
 ```
 
-Tests mit echten Keys (`brain.live.js`, `e2e/hands.spec.js`) lesen die Keys aus einer Datei, die du mit `BUDDY_CONFIG` angibst. Sie schreiben nie in die `config.json` im Projekt.
+Tests with real keys (`brain.live.js`, `e2e/hands.spec.js`) read the keys from a file you point to with `BUDDY_CONFIG`. They never write to the project's `config.json`.
 
-Viel Spaß mit Buddy! 🦝
+Have fun with Buddy! 🦝

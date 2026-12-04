@@ -1,6 +1,6 @@
 # OpenBuddy 🦝
 
-**🇩🇪 Deutsche Anleitung: [ANLEITUNG.md](ANLEITUNG.md)**
+**📖 Full guide: [GUIDE.md](GUIDE.md)**
 
 A desktop companion for Windows: a little raccoon with a purple headset that lives on your screen, listens, talks back, roasts you, and helps you play and stream.
 
@@ -31,7 +31,7 @@ npm start          # dev
 npm run dist       # builds a portable Buddy.exe into dist/
 ```
 
-Windows 10/11 only (PowerShell helpers for voice, mouse and keyboard).
+Windows 10/11 only (PowerShell helpers for voice, mouse and keyboard). Buddy speaks, listens and shows his menus in **German**.
 
 ## Tests
 
