@@ -1,7 +1,17 @@
 // Run: node --test   (no Electron needed)
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseWake, parseMood, isWebUrl, exeName, findApp, isGameHelp, pickBrain, pickVision, bestGeminiModel, isRiskyClick } = require('./logic');
+const { parseWake, parseMood, isWebUrl, exeName, findApp, isGameHelp, pickBrain, pickVision, bestGeminiModel, isRiskyClick, bossCommand } = require('./logic');
+
+test('boss commands recognise spoken phrases only in the appropriate session', () => {
+  assert.equal(bossCommand('Buddy, das ist der letzte Versuch!', false), 'start');
+  assert.equal(bossCommand('Bosskampf-Modus starten', false), 'start');
+  assert.equal(bossCommand('Wieder tot.', true), 'retry');
+  assert.equal(bossCommand('Geschafft!', true), 'win');
+  assert.equal(bossCommand('Bosskampf beenden', true), 'stop');
+  assert.equal(bossCommand('Geschafft!', false), null);
+  assert.equal(bossCommand('Wie viele Versuche hast du geschafft?', true), null);
+});
 
 test('F30-N1 buying, paying, deleting, installing, sending clicks need a yes first', () => {
   for (const t of ['den Jetzt-kaufen-Button', 'In den Warenkorb', 'Zur Kasse', 'Bestellung abschicken', 'den Absenden-Button', 'Datei löschen',

@@ -66,4 +66,15 @@ function bestGeminiModel(ids = []) {
 const RISKY = /(kauf|bezahl|zahlung|zahlen|checkout|kasse|bestell|order|purchase|buy|warenkorb|cart|abonn|subscribe|lösch|loesch|delete|entfern|remove|deinstall|uninstall|install|send|absend|abschick|post|veröffentlich|publish|teilen|share|überweis|transfer|spende|donat|bestätig|confirm)/i;
 const isRiskyClick = target => RISKY.test(String(target || ''));
 
-module.exports = { parseWake, parseMood, isWebUrl, exeName, findApp, isGameHelp, pickBrain, pickVision, bestGeminiModel, isRiskyClick, MOODS };
+function bossCommand(text, active) {
+  const command = text.toLowerCase().replace(/[^\p{L}\s-]/gu, ' ').trim().replace(/\s+/g, ' ')
+    .replace(/^(?:hey )?buddy\s+/, '');
+  if (/^(?:das ist der letzte versuch|bosskampf(?:-modus)? starten)$/.test(command)) return 'start';
+  if (!active) return null;
+  if (/^(?:wieder tot|schon wieder tot|nächster versuch)$/.test(command)) return 'retry';
+  if (/^(?:geschafft|boss besiegt|boss ist besiegt)$/.test(command)) return 'win';
+  if (/^bosskampf(?:-modus)? beenden$/.test(command)) return 'stop';
+  return null;
+}
+
+module.exports = { parseWake, parseMood, isWebUrl, exeName, findApp, isGameHelp, pickBrain, pickVision, bestGeminiModel, isRiskyClick, bossCommand, MOODS };

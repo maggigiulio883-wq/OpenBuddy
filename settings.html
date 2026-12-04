@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Buddy – Einstellungen</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
 <style>
@@ -17,6 +18,7 @@
   section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
   h2 { font-size:13px; text-transform:uppercase; letter-spacing:.07em; color:var(--accent-2); margin:0 0 12px; }
   .row { display:grid; grid-template-columns: 150px 1fr; gap:10px; align-items:center; padding:7px 0; }
+  .section-intro { margin:0 0 10px; color:var(--muted); }
   .row + .row { border-top:1px solid var(--line); }
   .row.top { align-items:start; }
   label, .label { color:var(--text); }
@@ -52,11 +54,33 @@
 </style>
 </head>
 <body>
-<main>
+<main inert>
   <header>
     <div class="logo" aria-hidden="true">🦝</div>
-    <div><h1>Buddy – Einstellungen</h1><p>Alles hier wird nur auf deinem PC gespeichert.</p></div>
+    <div><h1>Buddy – Einstellungen</h1><p>Richte zuerst Buddys Antworten ein. Persönlichkeit und Stimme kannst du jederzeit anpassen.</p></div>
   </header>
+
+  <section aria-labelledby="h-brain">
+    <h2 id="h-brain">KI-Anbieter</h2>
+    <p class="section-intro">Für den Einstieg reicht ein Groq-Schlüssel. Wenn Ollama bereits auf deinem PC läuft, kannst du es für Antworten ohne API-Schlüssel auswählen.</p>
+    <div class="row"><label for="brain">Wer denkt?</label>
+      <select id="brain">
+        <option value="">Automatisch (Groq zuerst)</option>
+        <option value="gemini">Gemini</option>
+        <option value="groq">Groq</option>
+        <option value="ollama">Ollama (lokal)</option>
+        <option value="claude">Claude</option>
+      </select>
+    </div>
+    <div class="row" id="ollamaRow"><label for="ollamaModel">Ollama-Modell</label><input type="text" id="ollamaModel" spellcheck="false" placeholder="qwen3:8b"></div>
+    <div class="hint" id="ollamaHint">Starte Ollama und installiere das gewünschte Modell. Falls Ollama ausfällt, kann Buddy mit hinterlegtem Groq-Schlüssel auf Groq ausweichen.</div>
+    <div class="row"><label for="groqKey">Groq-Key</label><div class="key"><input type="password" id="groqKey" aria-describedby="groqKey-hint" autocomplete="off" spellcheck="false"><button type="button" data-show="groqKey">Zeigen</button></div></div>
+    <div class="hint" id="groqKey-hint">Für Antworten, Spracherkennung und Websuche. Den Schlüssel findest du auf console.groq.com unter „API Keys“.</div>
+    <div class="row"><label for="geminiKey">Gemini-Key</label><div class="key"><input type="password" id="geminiKey" aria-describedby="geminiKey-hint" autocomplete="off" spellcheck="false"><button type="button" data-show="geminiKey">Zeigen</button></div></div>
+    <div class="hint" id="geminiKey-hint">Für Bildschirmverständnis und präzise Klicks. Kann auch Antworten erzeugen.</div>
+    <div class="row"><label for="apiKey">Claude-Key (optional)</label><div class="key"><input type="password" id="apiKey" aria-describedby="apiKey-hint" autocomplete="off" spellcheck="false"><button type="button" data-show="apiKey">Zeigen</button></div></div>
+    <div class="hint" id="apiKey-hint">Für Antworten. Nutzt kostenpflichtiges API-Guthaben.</div>
+  </section>
 
   <section aria-labelledby="h-you">
     <h2 id="h-you">Du</h2>
@@ -78,32 +102,11 @@
 
   <section aria-labelledby="h-voice">
     <h2 id="h-voice">Stimme</h2>
-    <div class="row"><label for="fishKey">Fish-Audio-Key</label><div class="key"><input type="password" id="fishKey" autocomplete="off" spellcheck="false"><button type="button" data-show="fishKey">Zeigen</button></div></div>
-    <div class="hint">Leer lassen = Windows-Stimme. Key von fish.audio → API Keys.</div>
+    <div class="row"><label for="fishKey">Fish-Audio-Key</label><div class="key"><input type="password" id="fishKey" aria-describedby="fishKey-hint" autocomplete="off" spellcheck="false"><button type="button" data-show="fishKey">Zeigen</button></div></div>
+    <div class="hint" id="fishKey-hint">Leer lassen = Windows-Stimme. Key von fish.audio → API Keys.</div>
     <div class="row"><label for="fishVoice">Stimme</label><select id="fishVoice"></select></div>
     <div class="row" id="customRow" hidden><label for="fishVoiceCustom">Eigene Voice-ID</label><input type="text" id="fishVoiceCustom" spellcheck="false" placeholder="32-stellige ID aus der Fish-Voice-Library"></div>
-    <div class="row"><span></span><div><button type="button" id="testVoice">Stimme testen</button></div></div>
-  </section>
-
-  <section aria-labelledby="h-brain">
-    <h2 id="h-brain">Gehirn</h2>
-    <div class="row"><label for="brain">Wer denkt?</label>
-      <select id="brain">
-        <option value="">Automatisch: Groq denkt, Gemini sieht (empfohlen)</option>
-        <option value="gemini">Gemini</option>
-        <option value="groq">Groq</option>
-        <option value="ollama">Ollama (lokal auf deinem PC, unbegrenzt)</option>
-        <option value="claude">Claude</option>
-      </select>
-    </div>
-    <div class="row" id="ollamaRow"><label for="ollamaModel">Ollama-Modell</label><input type="text" id="ollamaModel" spellcheck="false" placeholder="qwen3:8b"></div>
-    <div class="hint" id="ollamaHint">Kein Key nötig. Ollama muss laufen (Lama-Symbol unten rechts). Läuft es nicht, antwortet Groq.</div>
-    <div class="row"><label for="geminiKey">Gemini-Key</label><div class="key"><input type="password" id="geminiKey" autocomplete="off" spellcheck="false"><button type="button" data-show="geminiKey">Zeigen</button></div></div>
-    <div class="hint">Kostenlos: aistudio.google.com → Get API key. Für Gucken und genaues Klicken mit der Maus.</div>
-    <div class="row"><label for="groqKey">Groq-Key</label><div class="key"><input type="password" id="groqKey" autocomplete="off" spellcheck="false"><button type="button" data-show="groqKey">Zeigen</button></div></div>
-    <div class="hint">Kostenlos: console.groq.com → API Keys. Für Hören (Whisper), „Hey Buddy“ und Websuche, und zum Denken, wenn kein Gemini-Key da ist.</div>
-    <div class="row"><label for="apiKey">Claude-Key (optional)</label><div class="key"><input type="password" id="apiKey" autocomplete="off" spellcheck="false"><button type="button" data-show="apiKey">Zeigen</button></div></div>
-    <div class="hint">Wird nur benutzt, wenn du „Claude“ wählst oder kein anderer Key da ist. Kostet Guthaben.</div>
+    <div class="row"><span></span><div><button type="button" id="testVoice" disabled>Stimme testen</button></div></div>
   </section>
 
   <section aria-labelledby="h-features">
@@ -123,7 +126,7 @@
   </section>
 </main>
 
-<footer><div class="inner"><span id="status" role="status" aria-live="polite"></span><button type="button" class="primary" id="save">Speichern</button></div></footer>
+<footer><div class="inner"><span id="status" role="status" aria-live="polite"></span><button type="button" class="primary" id="save" disabled>Speichern</button></div></footer>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -151,6 +154,7 @@ function renderMemory() {
   });
 }
 function renderMode() { document.querySelectorAll('#mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === mode)); }
+function setActionsDisabled(disabled) { $('save').disabled = $('testVoice').disabled = disabled; }
 
 async function load() {
   const { config, memory: mem, outfits, voices, mode: m } = await window.settingsApi.get();
@@ -173,9 +177,12 @@ async function load() {
   memory = mem; mode = m;
   renderMemory(); renderMode();
   dirty = false; setStatus('');
+  document.querySelector('main').inert = false;
+  setActionsDisabled(false);
 }
 
 async function save() {
+  if ($('save').disabled) return false;
   const voice = $('fishVoice').value === 'custom' ? $('fishVoiceCustom').value.trim() : $('fishVoice').value;
   const config = {
     name: $('name').value.trim(), notes: $('notes').value.trim(),
@@ -185,8 +192,20 @@ async function save() {
     fishVoice: voice, outfit: { hat: $('hat').value, glasses: $('glasses').value, body: $('body').value },
   };
   for (const s of SWITCHES) config[s] = $(s).checked;
-  try { await window.settingsApi.save({ config, memory, newMode: mode }); dirty = false; setStatus('Gespeichert ✓', 'ok'); }
-  catch (e) { setStatus('Speichern ging nicht: ' + e.message, 'err'); }
+  setActionsDisabled(true);
+  dirty = false;
+  setStatus('Speichert …');
+  try {
+    await window.settingsApi.save({ config, memory, newMode: mode });
+    if (!dirty) setStatus('Gespeichert ✓', 'ok');
+    return !dirty;
+  } catch (e) {
+    dirty = true;
+    setStatus('Speichern ging nicht: ' + e.message, 'err');
+    return false;
+  } finally {
+    setActionsDisabled(false);
+  }
 }
 
 document.addEventListener('input', markDirty);
@@ -201,10 +220,14 @@ document.querySelectorAll('[data-show]').forEach(b => b.addEventListener('click'
 document.querySelectorAll('#mode button').forEach(b => b.addEventListener('click', () => { mode = b.dataset.v; renderMode(); markDirty(); }));
 $('addFact').addEventListener('click', () => { const f = $('newFact').value.trim(); if (!f) return; memory.push(f); $('newFact').value = ''; renderMemory(); markDirty(); });
 $('newFact').addEventListener('keydown', e => { if (e.key === 'Enter') $('addFact').click(); });
-$('testVoice').addEventListener('click', async () => { if (dirty) await save(); window.settingsApi.testVoice(); });
+$('testVoice').addEventListener('click', async () => {
+  if (dirty && !await save()) return;
+  try { await window.settingsApi.testVoice(); }
+  catch (e) { setStatus('Stimmtest ging nicht: ' + e.message, 'err'); }
+});
 $('save').addEventListener('click', save);
 document.addEventListener('keydown', e => { if (e.ctrlKey && e.key === 's') { e.preventDefault(); save(); } });
-load();
+load().catch(e => setStatus('Einstellungen konnten nicht geladen werden: ' + e.message, 'err'));
 </script>
 </body>
 </html>

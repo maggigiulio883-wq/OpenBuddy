@@ -7,7 +7,7 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const Anthropic = require('@anthropic-ai/sdk');
-const { parseWake, parseMood, isWebUrl, exeName, findApp, isGameHelp, pickBrain, pickVision, bestGeminiModel, isRiskyClick } = require('./logic');
+const { parseWake, parseMood, isWebUrl, exeName, findApp, isGameHelp, pickBrain, pickVision, bestGeminiModel, isRiskyClick, bossCommand } = require('./logic');
 
 // config.json sits next to the .exe (portable build) or next to this file (dev).
 // BUDDY_CONFIG_DIR: tests use a throw-away folder, so they never touch a real config.json.
@@ -117,7 +117,34 @@ ipcMain.on('recorded', async (_e, bytes) => {
 function startWake() { if (enabled('wakeWord')) send('wake:on'); }
 function stopWake() { send('wake:off'); }
 
+let bossAttempt = 0;
+function runBossCommand(action) {
+  if (!alive() || game) return;
+  if (action === 'start') {
+    if (!bossAttempt) {
+      bossAttempt = 1;
+      const { x, y, width, height } = screen.getDisplayMatching(win.getBounds()).workArea;
+      const [windowWidth, windowHeight] = win.getSize();
+      win.setPosition(x + Math.max(0, width - windowWidth - 20), y + Math.max(0, height - windowHeight - 10));
+    }
+    send('boss:active:' + bossAttempt);
+  } else if (bossAttempt && action === 'retry') {
+    send('boss:active:' + ++bossAttempt);
+  } else if (bossAttempt) {
+    send(action === 'win' ? 'boss:won:' + bossAttempt : 'boss:off:0');
+    bossAttempt = 0;
+  }
+  asleep = false;
+  send('state:idle');
+}
+
 async function answer(text) {
+  const action = bossCommand(text, bossAttempt > 0);
+  if (action) {
+    runBossCommand(action);
+    busy = false;
+    return;
+  }
   send('state:thinking');
   send('heard:' + text);
   let reply;
@@ -235,7 +262,7 @@ function sendDiscord({ to, message }) {
 const AWAY_SECONDS = 300;
 let nextChatter = Date.now() + 3 * 60000, asleep = false;
 setInterval(async () => {
-  if (!alive()) return;
+  if (!alive() || bossAttempt) return;
   const idle = powerMonitor.getSystemIdleTime();
   if (idle > AWAY_SECONDS && !asleep && !busy) { asleep = true; send('sleep'); }
   if (idle < 5 && asleep) { asleep = false; send('state:idle'); }
@@ -256,7 +283,7 @@ let walking = false, dragging = false;
 function scheduleWalk() { setTimeout(walkSomewhere, (20 + Math.random() * 40) * 1000); }
 function walkSomewhere() {
   if (!alive()) return;
-  if (walking || busy || dragging || asleep || !enabled('walk')) return scheduleWalk();
+  if (walking || busy || dragging || asleep || bossAttempt || !enabled('walk')) return scheduleWalk();
   const area = screen.getDisplayMatching(win.getBounds()).workArea;
   const [x0, y] = win.getPosition();
   const dist = (80 + Math.random() * 320) * (Math.random() < 0.5 ? -1 : 1);
@@ -267,7 +294,7 @@ function walkSomewhere() {
   const step = setInterval(() => {
     if (!alive()) { clearInterval(step); walking = false; return; }
     const [x] = win.getPosition();
-    if (busy || dragging || x === target || Math.sign(target - x) !== dir) {
+    if (busy || dragging || bossAttempt || x === target || Math.sign(target - x) !== dir) {
       clearInterval(step); walking = false; send('walk:stop'); return scheduleWalk();
     }
     win.setPosition(x + dir * Math.min(2, Math.abs(target - x)), y);
@@ -287,13 +314,13 @@ function foregroundProcess() {
 let lastDeath = 0, deathChecking = false;
 setInterval(async () => {
   const cfg = loadConfig();
-  if (!alive() || deathChecking || busy || asleep || !pickVision(cfg) || !enabled('deathRoasts') || Date.now() - lastDeath < 60000) return;
+  if (!alive() || deathChecking || busy || asleep || bossAttempt || !pickVision(cfg) || !enabled('deathRoasts') || Date.now() - lastDeath < 60000) return;
   deathChecking = true;
   try {
     const proc = String(await foregroundProcess()).trim().toLowerCase();
     if (!proc || proc.startsWith('fehler') || NOT_GAMES.has(proc)) return;
     const [src] = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 640, height: 360 } });
-    if (!src) return;
+    if (!src || bossAttempt) return;
     const res = await visionChat(cfg, {
       max_tokens: 40,
       messages: [{ role: 'user', content: [
@@ -303,7 +330,7 @@ setInterval(async () => {
     });
     if (!res.ok) return;
     const verdict = ((await res.json()).choices[0].message.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
-    if (!/^JA\b/i.test(verdict) || busy) return;
+    if (!/^JA\b/i.test(verdict) || busy || bossAttempt) return;
     lastDeath = Date.now();
     busy = true;
     const how = verdict.replace(/^JA[:\s]*/i, '');
@@ -318,7 +345,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function waitFor(cond, ms) { const end = Date.now() + ms; while (!cond() && Date.now() < end) await sleep(25); }
 const GAME_SECONDS = 30;
 async function startWhack() {
-  if (game || busy || !alive()) return;
+  if (game || busy || bossAttempt || !alive()) return;
   busy = true;
   game = { score: 0, missed: 0, up: false, hit: false, abort: false };
   const home = win.getPosition();
@@ -758,8 +785,14 @@ ipcMain.on('menu', () => {
       { label: 'Chill', click: cmd('mode:chill') },
       { label: 'Süß',   click: cmd('mode:suess') },
     ] },
+    { label: 'Bosskampf', enabled: !busy && !game, submenu: [
+      { label: bossAttempt ? 'Läuft schon' : 'Starten', enabled: !bossAttempt, click: () => runBossCommand('start') },
+      { label: 'Nächster Versuch', enabled: !!bossAttempt, click: () => runBossCommand('retry') },
+      { label: 'Geschafft!', enabled: !!bossAttempt, click: () => runBossCommand('win') },
+      { label: 'Beenden', enabled: !!bossAttempt, click: () => runBossCommand('stop') },
+    ] },
     game ? { label: 'Spiel abbrechen', click: () => { if (game) game.abort = true; } }
-         : { label: 'Whack-a-Buddy spielen', click: () => startWhack() },
+         : { label: 'Whack-a-Buddy spielen', enabled: !bossAttempt, click: () => startWhack() },
     { label: 'Tanzen',   click: cmd('dance') },
     { label: 'Schlafen', click: cmd('sleep') },
     { label: 'Gespräch vergessen', click: () => { history = []; } },

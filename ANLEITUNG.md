@@ -81,6 +81,8 @@ Ollama braucht keinen Key und hat kein Limit, ist aber langsamer (etwa 10 Sekund
 
 ## 4. Bedienung mit der Maus
 
+Für einen Bosskampf sag **„Buddy, das ist der letzte Versuch“** oder wähle per Rechtsklick **Bosskampf → Starten**. Buddy holt Popcorn und zeigt die Versuchszahl. Sag **„Wieder tot“**, um hochzuzählen, oder **„Geschafft“** für Konfetti und die Anzahl deiner Versuche. Mit **„Bosskampf beenden“** kannst du jederzeit aufhören. Du findest diese Aktionen auch im Rechtsklickmenü.
+
 - **Ziehen:** Buddy verschieben
 - **Klick:** mit ihm reden
 - **Doppelklick:** er tanzt
