@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Download the latest portable version of OpenBuddy, a talking raccoon for your Windows desktop.">
+  <meta name="theme-color" content="#141123">
+  <link rel="icon" href="buddy.webp" type="image/webp">
+  <title>OpenBuddy · Download for Windows</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #141123;
+      --text: #faf6ff;
+      --muted: #c3b9d6;
+      --line: #ffffff21;
+      --accent: #d7bcff;
+      --ink: #27133f;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--text);
+      font: 1rem/1.6 system-ui, sans-serif;
+    }
+    a { color: inherit; }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+    .container { width: min(1120px, calc(100% - 64px)); margin-inline: auto; }
+    .topbar, .footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .topbar { min-height: 84px; border-bottom: 1px solid var(--line); }
+    .brand { display: inline-flex; gap: 10px; align-items: center; font-weight: 750; text-decoration: none; }
+    .brand img { width: 30px; height: 32px; object-fit: contain; }
+    .topbar nav { display: flex; gap: clamp(14px, 3vw, 36px); }
+    .topbar nav a, .footer a { color: var(--muted); text-decoration: none; }
+    .topbar nav a:hover, .footer a:hover { color: var(--text); text-decoration: underline; }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1fr 0.9fr;
+      align-items: center;
+      gap: clamp(28px, 7vw, 100px);
+      min-height: calc(100svh - 84px);
+      padding-block: clamp(48px, 8vw, 110px);
+    }
+    h1 { margin: 0; font-size: clamp(3rem, 7.5vw, 6.25rem); letter-spacing: -.075em; line-height: .96; }
+    .intro { max-width: 37ch; margin: 24px 0 28px; color: var(--muted); font-size: clamp(1.05rem, 2vw, 1.25rem); }
+    .download {
+      display: inline-flex;
+      align-items: center;
+      gap: 13px;
+      padding: 14px 20px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 750;
+    }
+    .download:hover { background: #e7d5ff; }
+    .arrow { font-size: 1.25em; line-height: 1; }
+    .meta { margin: 13px 0 0; color: var(--muted); font-size: .875rem; }
+    .explore { display: inline-block; margin-top: 24px; color: var(--muted); text-underline-offset: 4px; }
+    .explore:hover { color: var(--text); }
+    .mascot {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      place-items: center;
+      min-height: 370px;
+      overflow: hidden;
+      border: 1px solid #aa83db4b;
+      border-radius: 30px;
+      background:
+        radial-gradient(circle at center, #7148a7 2%, transparent 62%),
+        radial-gradient(circle, #c8a9ff43 1px, transparent 1.5px) 0 0 / 19px 19px,
+        linear-gradient(150deg, #36224f, #241a3e);
+    }
+    .mascot::before {
+      position: absolute;
+      z-index: -1;
+      width: 70%;
+      aspect-ratio: 1;
+      border: 1px solid #d5b5ff3d;
+      border-radius: 50%;
+      content: '';
+      box-shadow: 0 0 0 24px #d5b5ff12;
+    }
+    .mascot img {
+      width: min(57%, 242px);
+      height: auto;
+      filter: drop-shadow(0 22px 18px #130a2559);
+    }
+
+    .features { padding-block: clamp(40px, 7vw, 88px); border-block: 1px solid var(--line); }
+    .features h2 { margin: 0 0 28px; font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing: -.05em; line-height: 1.1; }
+    .details {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .details article { padding: 22px; background: #1d172e; border: 1px solid var(--line); border-radius: 14px; }
+    .details h3 { margin: 0 0 6px; font-size: 1.1rem; }
+    .details p { margin: 0; color: var(--muted); font-size: .95rem; }
+    .requirements { max-width: 65ch; margin: 24px 0 0; color: var(--muted); font-size: .9rem; }
+    .footer { padding-block: 24px 38px; color: var(--muted); font-size: .875rem; }
+
+    @media (max-width: 720px) {
+      .container { width: calc(100% - 40px); }
+      .topbar { min-height: 68px; }
+      .hero { grid-template-columns: 1fr; min-height: auto; }
+      .mascot { min-height: 280px; }
+      .mascot img { width: min(46%, 190px); }
+      .details { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar container">
+    <a class="brand" href="./"><img src="buddy.webp" alt="">OpenBuddy</a>
+    <nav aria-label="Project">
+      <a href="https://github.com/maggigiulio883-wq/OpenBuddy/releases/latest">Release</a>
+      <a href="https://github.com/maggigiulio883-wq/OpenBuddy">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <h1 id="title">OpenBuddy</h1>
+        <p class="intro">A cheeky raccoon for your Windows desktop. Chat with Buddy or let him cheer you on through your next boss fight.</p>
+        <a class="download" href="https://github.com/maggigiulio883-wq/OpenBuddy/releases/latest/download/Buddy.exe">
+          <span class="arrow" aria-hidden="true">↓</span> Download Buddy.exe
+        </a>
+        <p class="meta">Latest release · Windows 10 and 11 (x64) · Portable</p>
+        <a class="explore" href="#features">See what Buddy can do <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="mascot">
+        <img src="buddy.webp" alt="Buddy, a raccoon wearing a purple headset">
+      </div>
+    </section>
+
+    <section id="features" class="features" aria-labelledby="features-title">
+      <h2 id="features-title">What Buddy can do</h2>
+      <div class="details">
+        <article>
+          <h3>Talk with you</h3>
+          <p>Click Buddy, press F8, or enable “Hey Buddy” to get his attention. He can answer out loud using the Windows voice or Fish Audio.</p>
+        </article>
+        <article>
+          <h3>Cheer on your boss fights</h3>
+          <p>Buddy grabs popcorn, counts your attempts, and throws confetti when you win. You can also enable playful roasts when you lose in a game.</p>
+        </article>
+        <article>
+          <h3>Help you get unstuck</h3>
+          <p>Ask what’s on your screen or get help with a game. Buddy can look at your screen and search the web for a hint.</p>
+        </article>
+        <article>
+          <h3>Control your PC</h3>
+          <p>Open and close apps, open links, and control media playback. You can also enable mouse and keyboard control in Settings.</p>
+        </article>
+        <article>
+          <h3>Send Discord messages</h3>
+          <p>Dictate a message and hear Buddy read it back. He sends it after you say yes.</p>
+        </article>
+        <article>
+          <h3>Remember your preferences</h3>
+          <p>Tell Buddy about yourself or your favorite games. You can review, add, and remove memories in Settings.</p>
+        </article>
+        <article>
+          <h3>Change his personality</h3>
+          <p>Choose Cheeky, Chill, or Sweet, dress him up, and watch him walk, dance, and react. You can enable spontaneous comments, too.</p>
+        </article>
+        <article>
+          <h3>Play Whack-a-Buddy</h3>
+          <p>Catch Buddy as he pops up around the desktop before the timer runs out.</p>
+        </article>
+        <article>
+          <h3>Use the AI you prefer</h3>
+          <p>Choose Groq, Gemini, or Claude, or run a model on your PC with Ollama.</p>
+        </article>
+      </div>
+      <p class="requirements">Voice, screen, and web features may require a compatible provider and API key.</p>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <span>OpenBuddy · Open Source (MIT)</span>
+    <a href="https://github.com/maggigiulio883-wq/OpenBuddy#readme">Setup guide</a>
+  </footer>
+</body>
+</html>
