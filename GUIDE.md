@@ -1,8 +1,8 @@
-# OpenBuddy – Guide
+# Zentex – Guide
 
-OpenBuddy is a little raccoon with a purple headset who lives on your screen. You talk to him, he answers out loud, roasts you, helps you while gaming, and can control your PC.
+Zentex is a little raccoon with a purple headset who lives on your screen. You talk to him, he answers out loud, roasts you, helps you while gaming, and can control your PC.
 
-Runs on **Windows 10 and 11**. Buddy speaks **English** by default; you can switch him (and his menus) to **German** in the settings under **Language**.
+Runs on **Windows 10 and 11**. Zentex speaks **English** by default; you can switch him (and his menus) to **German** in the settings under **Language**.
 
 ---
 
@@ -10,34 +10,34 @@ Runs on **Windows 10 and 11**. Buddy speaks **English** by default; you can swit
 
 ### Option A: ready-made exe (easiest)
 
-1. Download `Buddy.exe` from **Releases**.
-2. Put it in its own folder, e.g. `Documents\OpenBuddy`. Buddy saves his settings there too.
-3. Double-click `Buddy.exe`.
+1. Download `Zentex.exe` from **Releases**.
+2. Put it in its own folder, e.g. `Documents\Zentex`. Zentex saves his settings there too.
+3. Double-click `Zentex.exe`.
    - Windows may warn you on the first start ("Windows protected your PC") because the exe is not signed. Click **More info → Run anyway**.
-4. Buddy appears in the bottom right, and the settings window opens with a **welcome screen**: enter your **name** (required) and ideally a key right away (see the next section). After saving, Buddy greets you by name.
+4. Zentex appears in the bottom right, and the settings window opens with a **welcome screen**: enter your **name** (required) and ideally a key right away (see the next section). After saving, Zentex greets you by name.
 
 ### Option B: from source
 
 You need [Node.js](https://nodejs.org) (version 20 or newer).
 
 ```powershell
-git clone https://github.com/maggigiulio883-wq/OpenBuddy.git
-cd OpenBuddy
+git clone https://github.com/maggigiulio883-wq/Zentex.git
+cd Zentex
 npm install
 npm start
 ```
 
-Build your own exe: `npm run dist` → the file ends up in `dist\Buddy.exe`.
+Build your own exe: `npm run dist` → the file ends up in `dist\Zentex.exe`.
 
 ---
 
 ## 2. Set up a brain (free)
 
-Buddy needs at least **one** key. Everything is entered in the settings window (right-click Buddy → **Settings …**) and stored only on your PC.
+Zentex needs at least **one** key. Everything is entered in the settings window (right-click Zentex → **Settings …**) and stored only on your PC.
 
 | Key | used for | where to get it |
 |---|---|---|
-| **Groq** (recommended) | thinking, listening, "Hey Buddy", web search | [console.groq.com](https://console.groq.com) → API Keys |
+| **Groq** (recommended) | thinking, listening, "Hey Zentex", web search | [console.groq.com](https://console.groq.com) → API Keys |
 | **Gemini** | seeing the screen, clicking precisely | [aistudio.google.com](https://aistudio.google.com) → Get API key |
 | **Fish Audio** (optional) | a nicer voice | [fish.audio](https://fish.audio) → API Keys |
 | **Claude** (optional, paid) | thinking | [console.anthropic.com](https://console.anthropic.com) |
@@ -50,21 +50,21 @@ Buddy needs at least **one** key. Everything is entered in the settings window (
 
 1. Install [Ollama](https://ollama.com/download).
 2. In PowerShell: `ollama pull qwen3:8b` (about 5 GB).
-3. In Buddy's settings, set "Wer denkt?" to **Ollama**.
+3. In Zentex's settings, set "Wer denkt?" to **Ollama**.
 
 Ollama needs no key and has no limit, but it is slower (about 10 seconds per answer) and needs a graphics card with about 8 GB. If Ollama is not running, Groq answers automatically.
 
 ---
 
-## 3. Talking to Buddy
+## 3. Talking to Zentex
 
-- Say **"Hey Buddy"**, pause briefly, then say your sentence. Or all at once: "Hey Buddy, open Discord".
-- Press **F8** or **click Buddy**, then speak. When you pause briefly, he knows you are done.
+- Say **"Hey Zentex"**, pause briefly, then say your sentence. Or all at once: "Hey Zentex, open Discord".
+- Press **F8** or **click Zentex**, then speak. When you pause briefly, he knows you are done.
 - While he thinks, his speech bubble shows what he understood.
 
 **Examples** (in German mode, say the German version):
 
-| you say | Buddy does |
+| you say | Zentex does |
 |---|---|
 | "Roaste mich" (roast me) | roasts you (lovingly) |
 | "Öffne OBS" (open OBS) | starts OBS |
@@ -75,41 +75,41 @@ Ollama needs no key and has no limit, but it is slower (about 10 seconds per ans
 | "Schreib Max auf Discord, dass ich später komme" (tell Max on Discord I'll be late) | reads the message back and sends it **only after your "Ja"** |
 | "Merk dir, ich spiele am liebsten Valorant" (remember, my favorite game is Valorant) | remembers it permanently |
 | "Zieh dir eine Krone an" (put on a crown) | changes his outfit |
-| "Lass Whack-a-Buddy spielen" (let's play Whack-a-Buddy) | starts the mini game |
+| "Lass Whack-a-Zentex spielen" (let's play Whack-a-Zentex) | starts the mini game |
 
 ---
 
 ## 4. Mouse controls
 
-- **Drag:** move Buddy
+- **Drag:** move Zentex
 - **Click:** talk to him
 - **Double-click:** he dances
-- **Right-click:** menu (listen, "what do you see?", mode, Whack-a-Buddy, dance, sleep, settings, quit)
+- **Right-click:** menu (listen, "what do you see?", mode, Whack-a-Zentex, dance, sleep, settings, quit)
 
 ---
 
 ## 5. Settings
 
-- **Language:** English or Deutsch. Buddy listens, speaks and shows his menus in this language.
+- **Language:** English or Deutsch. Zentex listens, speaks and shows his menus in this language.
 
-- **Du (You):** your name and "Über dich" (about you). The more Buddy knows about you, the better the roasts.
-- **Buddy:** personality (**Frech** = cheeky, **Chill**, **Süß** = sweet) and outfit (hats, glasses, hoodie, bow tie).
+- **Du (You):** your name and "Über dich" (about you). The more Zentex knows about you, the better the roasts.
+- **Zentex:** personality (**Frech** = cheeky, **Chill**, **Süß** = sweet) and outfit (hats, glasses, hoodie, bow tie).
 - **Stimme (Voice):** Fish Audio key, pick a voice, "Stimme testen" (test voice).
 - **Gehirn (Brain):** keys and "Wer denkt?" (who thinks).
 - **Funktionen (Features)**, each can be switched on or off:
-  - listen for "Hey Buddy"
+  - listen for "Hey Zentex"
   - control mouse & keyboard
   - death roasts (while gaming)
   - talk on his own
   - walk around
   - start with Windows
-- **Gedächtnis (Memory):** everything Buddy has remembered. You can delete entries or add new ones.
+- **Gedächtnis (Memory):** everything Zentex has remembered. You can delete entries or add new ones.
 
 ---
 
 ## 6. Safety
 
-- Buddy **never** clicks Buy, Pay, Cart, Order, Delete, Install, Send or Submit without your "Ja" (yes). This is built into the code, whichever AI is thinking.
+- Zentex **never** clicks Buy, Pay, Cart, Order, Delete, Install, Send or Submit without your "Ja" (yes). This is built into the code, whichever AI is thinking.
 - He sends Discord messages only after your "Ja".
 - He does not type passwords or card details.
 - Mouse and keyboard control can be switched off completely in the settings.
@@ -125,9 +125,9 @@ Ollama needs no key and has no limit, but it is slower (about 10 seconds per ans
 |---|---|
 | "Mir fehlt mein Gehirn" (I'm missing my brain) | Enter a Groq, Gemini or Claude key in the settings. |
 | "Limit aufgebraucht" / "zu viel auf einmal" (limit used up / too much at once) | Groq's free limit was reached. Wait a bit, or set up Ollama. |
-| "Gemini ist gerade überlastet" (Gemini is overloaded) | Happens at Google sometimes. Buddy switches to Groq automatically. |
-| He doesn't react to "Hey Buddy" | Check that a Groq key is entered and the switch is on. Say "Hey Buddy" clearly, then pause briefly. |
-| F8 doesn't work | Another program uses F8. Click Buddy instead. |
+| "Gemini ist gerade überlastet" (Gemini is overloaded) | Happens at Google sometimes. Zentex switches to Groq automatically. |
+| He doesn't react to "Hey Zentex" | Check that a Groq key is entered and the switch is on. Say "Hey Zentex" clearly, then pause briefly. |
+| F8 doesn't work | Another program uses F8. Click Zentex instead. |
 | He speaks with the wrong voice | Pick a fixed voice under "Stimme" in the settings. |
 | Fish error 402 | No Fish credit. Add `"fishModel": "s2.1-pro-free"` to `config.json`. |
 | He can't find what to click | Mouse control needs a **Gemini** key. Describe the target more precisely ("der blaue Anmelden-Button oben rechts" – the blue sign-in button top right). |
@@ -143,4 +143,4 @@ npx playwright test   # windows, settings, game, app start-up
 
 Tests with real keys (`brain.live.js`, `e2e/hands.spec.js`) read the keys from a file you point to with `BUDDY_CONFIG`. They never write to the project's `config.json`.
 
-Have fun with Buddy! 🦝
+Have fun with Zentex! 🦝

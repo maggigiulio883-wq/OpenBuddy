@@ -1,7 +1,8 @@
 // Pure helpers used by main.js, kept here so they can be tested without Electron (see logic.test.js).
 
-// "Hey Buddy, öffne Discord" -> { rest: "öffne Discord" }; no wake word -> null.
-const WAKE = /\b(?:(?:hey|hi|hallo|ok(?:ay)?|ey|he)[\s,!.]*)?(?:buddy|baddy|baddi|buddi|budi|bady|body)\b[\s,!.]*/i;
+// "Hey Zentex, öffne Discord" -> { rest: "öffne Discord" }; no wake word -> null.
+// Also the way Whisper really writes it: Centex, Sentex, Zentechs, and "Hey" heard as Pay/Hate/Hay (glued: "PayZentex").
+const WAKE = /\b(?:(?:hey|hi|hallo|ok(?:ay)?|ey|he|hay|pay|hate)[\s,!.]*)?(?:z|c|s|x)en ?(?:t|d)e(?:x|chs|cks|ks|cs)\b[\s,!.]*/i;
 function parseWake(text) {
   const m = String(text || '').match(WAKE);
   if (!m) return null;

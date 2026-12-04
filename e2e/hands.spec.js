@@ -1,4 +1,4 @@
-// Real mouse and keyboard on this PC: Buddy finds a field with Gemini, clicks it, types, presses a button.
+// Real mouse and keyboard on this PC: Zentex finds a field with Gemini, clicks it, types, presses a button.
 // Needs a Gemini key: BUDDY_CONFIG="<path>/config.json" npx playwright test e2e/hands.spec.js
 // The keys go into a temporary config folder (BUDDY_CONFIG_DIR), never into the project's config.json.
 const { test, expect, _electron: electron } = require('@playwright/test');
@@ -15,7 +15,7 @@ test('F29-H1 click into a field, type, click a button', async () => {
     fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ name: 'Alex', geminiKey: cfg.geminiKey, groqKey: cfg.groqKey, wakeWord: false, walk: false, proactive: false, deathRoasts: false }));
     const app = await electron.launch({ args: [path.join(__dirname, '..')], env: { ...process.env, BUDDY_TEST: '1', BUDDY_CONFIG_DIR: dir, BUDDY_USER_DATA: path.join(dir, 'ud') } });
     try {
-      // Buddy opens the test form in a normal window in the middle of the screen
+      // Zentex opens the test form in a normal window in the middle of the screen
       const formUrl = pathToFileURL(path.join(__dirname, 'fixtures', 'form.html')).href;
       await app.evaluate(async ({ BrowserWindow }, url) => {
         const w = new BrowserWindow({ x: 120, y: 80, width: 900, height: 760, title: 'Testformular' });

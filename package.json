@@ -1,8 +1,8 @@
 {
   "name": "buddy-mascot",
   "version": "0.1.0",
-  "description": "Buddy, ein Desktop-Assistent",
-  "author": "Buddy",
+  "description": "Zentex, ein Desktop-Assistent",
+  "author": "Zentex",
   "private": true,
   "main": "main.js",
   "scripts": {
@@ -11,7 +11,7 @@
   },
   "build": {
     "appId": "local.buddy.mascot",
-    "productName": "Buddy",
+    "productName": "Zentex",
     "files": [
       "main.js",
       "logic.js",
@@ -34,7 +34,7 @@
       "target": "portable"
     },
     "portable": {
-      "artifactName": "Buddy.exe"
+      "artifactName": "Zentex.exe"
     }
   },
   "devDependencies": {

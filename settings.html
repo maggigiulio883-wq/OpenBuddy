@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Buddy – Settings</title>
+<title>Zentex – Settings</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
 <style>
   :root { --bg:#100e17; --card:#18151f; --line:#2a2538; --text:#ece8f7; --muted:#a39dba; --accent:#7c3aed; --accent-2:#a78bfa; --ok:#4ade80; --err:#f87171; }
@@ -81,7 +81,7 @@
   </section>
 
   <section aria-labelledby="h-buddy">
-    <h2 id="h-buddy">Buddy</h2>
+    <h2 id="h-buddy">Zentex</h2>
     <div class="row"><span class="label" id="l-mode" data-i18n="personality"></span>
       <div class="seg" role="group" aria-labelledby="l-mode" id="mode">
         <button type="button" data-v="frech" data-i18n="frech"></button><button type="button" data-v="chill" data-i18n="chill"></button><button type="button" data-v="suess" data-i18n="suess"></button>
@@ -146,10 +146,10 @@ const $ = id => document.getElementById(id);
 // Every text of this window in English and German. The language select switches it right away.
 const I18N = {
   en: {
-    title: 'Buddy – Settings', subtitle: 'Everything here is stored only on your PC.',
-    language: 'Language', languageHint: 'Buddy listens, speaks and shows his menus in this language.',
-    welcome: 'Welcome! 👋', welcomeText: "I'm Buddy, your desktop raccoon. What's your name? Enter it below, so I know who I'm allowed to roast.",
-    you: 'You', name: 'Your name', namePh: 'e.g. Alex', about: 'About you', aboutPh: 'What Buddy should know about you: games, stream times, inside jokes …',
+    title: 'Zentex – Settings', subtitle: 'Everything here is stored only on your PC.',
+    language: 'Language', languageHint: 'Zentex listens, speaks and shows his menus in this language.',
+    welcome: 'Welcome! 👋', welcomeText: "I'm Zentex, your desktop raccoon. What's your name? Enter it below, so I know who I'm allowed to roast.",
+    you: 'You', name: 'Your name', namePh: 'e.g. Alex', about: 'About you', aboutPh: 'What Zentex should know about you: games, stream times, inside jokes …',
     personality: 'Personality', frech: 'Cheeky', chill: 'Chill', suess: 'Sweet', hat: 'Hat', glasses: 'Glasses', clothes: 'Clothes',
     voiceSection: 'Voice', fishKey: 'Fish Audio key', show: 'Show', hide: 'Hide', fishHint: 'Leave empty = Windows voice. Key from fish.audio → API Keys.',
     voice: 'Voice', customVoice: 'Own voice ID', customVoicePh: '32-character ID from the Fish voice library', testVoice: 'Test voice',
@@ -157,24 +157,24 @@ const I18N = {
     brainSection: 'Brain', whoThinks: 'Who thinks?', brainAuto: 'Automatic: Groq thinks, Gemini sees (recommended)', brainOllama: 'Ollama (local on your PC, unlimited)',
     ollamaModel: 'Ollama model', ollamaHint: 'No key needed. Ollama must be running (llama icon bottom right). If it is not, Groq answers.',
     geminiKey: 'Gemini key', geminiHint: 'Free: aistudio.google.com → Get API key. For looking at the screen and clicking precisely.',
-    groqKey: 'Groq key', groqHint: 'Free: console.groq.com → API Keys. For listening (Whisper), "Hey Buddy" and web search, and for thinking.',
+    groqKey: 'Groq key', groqHint: 'Free: console.groq.com → API Keys. For listening (Whisper), "Hey Zentex" and web search, and for thinking.',
     claudeKey: 'Claude key (optional)', claudeHint: 'Only used when you pick "Claude" or no other key is there. Costs credit.',
-    features: 'Features', swWake: 'Listen for "Hey Buddy"', swWakeHint: 'Short speech snippets go to Groq to recognize "Buddy".',
-    swControl: 'Control mouse & keyboard', swControlHint: 'Buddy may click and type when you ask. He asks first before buying, deleting or sending.',
+    features: 'Features', swWake: 'Listen for "Hey Zentex"', swWakeHint: 'Short speech snippets go to Groq to recognize "Zentex".',
+    swControl: 'Control mouse & keyboard', swControlHint: 'Zentex may click and type when you ask. He asks first before buying, deleting or sending.',
     swDeath: 'Death roasts', swDeathHint: 'While gaming, checks every 25 seconds whether you died.',
     swProactive: 'Talk on his own', swProactiveHint: 'Now and then a comment about what you are doing.',
     swWalk: 'Walk around', swWalkHint: 'Walks a bit along the screen now and then.', swAutostart: 'Start with Windows',
-    memory: 'Memory', memoryAria: 'What Buddy remembers', newFact: 'New fact', newFactPh: 'New fact, e.g. "My favorite game is Valorant"', add: 'Add',
+    memory: 'Memory', memoryAria: 'What Zentex remembers', newFact: 'New fact', newFactPh: 'New fact, e.g. "My favorite game is Valorant"', add: 'Add',
     nothingYet: 'Nothing remembered yet.', del: 'Delete', save: 'Save',
     unsaved: 'Not saved', saved: 'Saved ✓', saveFailed: 'Saving failed: ', needName: 'Please enter your name.',
     outfit: { hat: { none: 'No hat', cap: 'Purple cap', beanie: 'Beanie', crown: 'Crown', party: 'Party hat', wizard: 'Wizard hat' },
       glasses: { none: 'No glasses', sunglasses: 'Sunglasses', nerd: 'Nerd glasses' }, body: { none: 'Nothing', hoodie: 'Hoodie', bowtie: 'Bow tie' } },
   },
   de: {
-    title: 'Buddy – Einstellungen', subtitle: 'Alles hier wird nur auf deinem PC gespeichert.',
-    language: 'Sprache', languageHint: 'In dieser Sprache hört Buddy zu, spricht und zeigt seine Menüs.',
-    welcome: 'Willkommen! 👋', welcomeText: 'Ich bin Buddy, dein Waschbär für den Desktop. Wie heißt du? Trag deinen Namen unten ein, dann weiß ich, wen ich roasten darf.',
-    you: 'Du', name: 'Dein Name', namePh: 'z. B. Alex', about: 'Über dich', aboutPh: 'Was Buddy über dich wissen soll: Spiele, Stream-Zeiten, Insider …',
+    title: 'Zentex – Einstellungen', subtitle: 'Alles hier wird nur auf deinem PC gespeichert.',
+    language: 'Sprache', languageHint: 'In dieser Sprache hört Zentex zu, spricht und zeigt seine Menüs.',
+    welcome: 'Willkommen! 👋', welcomeText: 'Ich bin Zentex, dein Waschbär für den Desktop. Wie heißt du? Trag deinen Namen unten ein, dann weiß ich, wen ich roasten darf.',
+    you: 'Du', name: 'Dein Name', namePh: 'z. B. Alex', about: 'Über dich', aboutPh: 'Was Zentex über dich wissen soll: Spiele, Stream-Zeiten, Insider …',
     personality: 'Persönlichkeit', frech: 'Frech', chill: 'Chill', suess: 'Süß', hat: 'Hut', glasses: 'Brille', clothes: 'Kleidung',
     voiceSection: 'Stimme', fishKey: 'Fish-Audio-Key', show: 'Zeigen', hide: 'Verbergen', fishHint: 'Leer lassen = Windows-Stimme. Key von fish.audio → API Keys.',
     voice: 'Stimme', customVoice: 'Eigene Voice-ID', customVoicePh: '32-stellige ID aus der Fish-Voice-Library', testVoice: 'Stimme testen',
@@ -182,14 +182,14 @@ const I18N = {
     brainSection: 'Gehirn', whoThinks: 'Wer denkt?', brainAuto: 'Automatisch: Groq denkt, Gemini sieht (empfohlen)', brainOllama: 'Ollama (lokal auf deinem PC, unbegrenzt)',
     ollamaModel: 'Ollama-Modell', ollamaHint: 'Kein Key nötig. Ollama muss laufen (Lama-Symbol unten rechts). Läuft es nicht, antwortet Groq.',
     geminiKey: 'Gemini-Key', geminiHint: 'Kostenlos: aistudio.google.com → Get API key. Für Gucken und genaues Klicken mit der Maus.',
-    groqKey: 'Groq-Key', groqHint: 'Kostenlos: console.groq.com → API Keys. Für Hören (Whisper), „Hey Buddy“ und Websuche, und zum Denken.',
+    groqKey: 'Groq-Key', groqHint: 'Kostenlos: console.groq.com → API Keys. Für Hören (Whisper), „Hey Zentex“ und Websuche, und zum Denken.',
     claudeKey: 'Claude-Key (optional)', claudeHint: 'Wird nur benutzt, wenn du „Claude“ wählst oder kein anderer Key da ist. Kostet Guthaben.',
-    features: 'Funktionen', swWake: 'Auf „Hey Buddy“ hören', swWakeHint: 'Kurze Sprach-Schnipsel gehen an Groq, um „Buddy“ zu erkennen.',
-    swControl: 'Maus & Tastatur steuern', swControlHint: 'Buddy darf auf Zuruf klicken und tippen. Vor Kaufen, Löschen oder Absenden fragt er nach.',
+    features: 'Funktionen', swWake: 'Auf „Hey Zentex“ hören', swWakeHint: 'Kurze Sprach-Schnipsel gehen an Groq, um „Zentex“ zu erkennen.',
+    swControl: 'Maus & Tastatur steuern', swControlHint: 'Zentex darf auf Zuruf klicken und tippen. Vor Kaufen, Löschen oder Absenden fragt er nach.',
     swDeath: 'Tod-Roasts', swDeathHint: 'Guckt beim Zocken alle 25 Sekunden, ob du gestorben bist.',
     swProactive: 'Von sich aus reden', swProactiveHint: 'Ab und zu ein Kommentar zu dem, was du machst.',
     swWalk: 'Rumlaufen', swWalkHint: 'Läuft ab und zu ein Stück am Bildschirm entlang.', swAutostart: 'Mit Windows starten',
-    memory: 'Gedächtnis', memoryAria: 'Was Buddy sich gemerkt hat', newFact: 'Neuer Fakt', newFactPh: 'Neuer Fakt, z. B. „Ich spiele am liebsten Valorant“', add: 'Hinzufügen',
+    memory: 'Gedächtnis', memoryAria: 'Was Zentex sich gemerkt hat', newFact: 'Neuer Fakt', newFactPh: 'Neuer Fakt, z. B. „Ich spiele am liebsten Valorant“', add: 'Hinzufügen',
     nothingYet: 'Noch nichts gemerkt.', del: 'Löschen', save: 'Speichern',
     unsaved: 'Nicht gespeichert', saved: 'Gespeichert ✓', saveFailed: 'Speichern ging nicht: ', needName: 'Bitte gib deinen Namen ein.',
     outfit: { hat: { none: 'Kein Hut', cap: 'Lila Cap', beanie: 'Mütze', crown: 'Krone', party: 'Partyhut', wizard: 'Zaubererhut' },
@@ -259,7 +259,7 @@ async function load() {
 
 const welcome = new URLSearchParams(location.search).has('welcome');
 async function save() {
-  // The name is needed: Buddy talks to you by name.
+  // The name is needed: Zentex talks to you by name.
   if (!$('name').value.trim()) { $('name').classList.add('missing'); $('name').focus(); setStatus(L.needName, 'err'); return; }
   $('name').classList.remove('missing');
   const voice = $('fishVoice').value === 'custom' ? $('fishVoiceCustom').value.trim() : $('fishVoice').value;

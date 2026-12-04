@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Buddy – Desktop-Assistent</title>
+<title>Zentex – Desktop-Assistent</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root { --purple:#8b5cf6; --purple-2:#a78bfa; --purple-3:#c4b5fd; --ink:#1a1d24; }
@@ -182,7 +182,7 @@
   [data-body="hoodie"] .arm ellipse { fill:#5b21b6; }
   [data-glasses="sunglasses"] .lid { opacity:0 !important; }
 
-  /* Whack-a-Buddy: hidden between pops, pops up from below, dizzy eyes when hit */
+  /* Whack-a-Zentex: hidden between pops, pops up from below, dizzy eyes when hit */
   @keyframes popIn { from { transform:translateY(90px) scale(.6); opacity:0; } to { transform:none; opacity:1; } }
   #buddy { transition:opacity .12s, transform .12s; }
   [data-game="down"] #buddy { opacity:0; transform:translateY(70px) scale(.5); }
@@ -200,7 +200,7 @@
 
 <main>
 <section id="panel" aria-label="Prototyp-Steuerung">
-  <h1>Buddy – Prototyp</h1>
+  <h1>Zentex – Prototyp</h1>
   <p>Ziehen = verschieben · Klick = anstupsen · Doppelklick = tanzen · F8 halten = sprechen</p>
   <h2>Modus</h2>
   <div class="seg" id="modes">
@@ -222,7 +222,7 @@
 
 <div id="buddy-wrap" data-state="idle" data-mode="frech">
   <div id="bubble" role="status" aria-live="polite"></div>
-  <svg id="buddy" viewBox="0 0 200 230" role="img" aria-label="Buddy, der Assistent">
+  <svg id="buddy" viewBox="0 0 200 230" role="img" aria-label="Zentex, der Assistent">
     <ellipse class="shadow" cx="100" cy="218" rx="48" ry="7" fill="#000" opacity=".3"/>
     <g class="char">
       <circle class="ring"       cx="100" cy="115" r="70" fill="none" stroke="#a78bfa" stroke-width="3"/>
@@ -432,7 +432,7 @@ function boop() {
 let start = null, last = null, moved = false, clickTimer;
 svg.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
-  // During Whack-a-Buddy a press is a hit (no dragging, no talking).
+  // During Whack-a-Zentex a press is a hit (no dragging, no talking).
   if (wrap.dataset.game) { if (wrap.dataset.game === 'up') desk?.gameHit(); return; }
   start = last = { x: e.screenX, y: e.screenY }; moved = false;
   svg.setPointerCapture(e.pointerId);
@@ -527,8 +527,8 @@ async function recordUtterance() {
   desk.recorded(spoke ? new Uint8Array(await new Blob(chunks, { type: 'audio/webm' }).arrayBuffer()) : new Uint8Array());
 }
 
-// Wake word: keep an ear on the mic; each short burst of speech (while Buddy is idle) goes to
-// main.js, which asks Whisper whether it contains "Buddy".
+// Wake word: keep an ear on the mic; each short burst of speech (while Zentex is idle) goes to
+// main.js, which asks Whisper whether it contains "Zentex".
 let wake = null;
 async function startWakeMonitor() {
   if (wake) return;

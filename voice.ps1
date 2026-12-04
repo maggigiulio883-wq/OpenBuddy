@@ -1,4 +1,4 @@
-# Buddy's ears and voice, offline, using what is built into Windows (recognizer + voice).
+# Zentex's ears and voice, offline, using what is built into Windows (recognizer + voice).
 # Language from the env var BUDDY_LANG: "en" (default) or "de".
 # Protocol on stdin/stdout, one line each:
 #   "listen"                 -> hears one sentence (ends when you pause), prints "TEXT:<heard>" (empty on silence)

@@ -1,4 +1,4 @@
-# Buddy's hands: moves the mouse visibly, clicks, types text, presses keys.
+# Zentex's hands: moves the mouse visibly, clicks, types text, presses keys.
 # Input comes only through env vars (never run as code):
 #   BUDDY_ACTION = move | click | double | right | type | key
 #   BUDDY_X, BUDDY_Y = target in physical screen pixels (move/click/double/right)
@@ -19,7 +19,7 @@ public static class Hands {
 
 function Move-To([int]$x, [int]$y) {
   $p = New-Object Hands+P; [Hands]::GetCursorPos([ref]$p) | Out-Null
-  for ($i = 1; $i -le 20; $i++) {   # glide there, so you can see Buddy moving your mouse
+  for ($i = 1; $i -le 20; $i++) {   # glide there, so you can see Zentex moving your mouse
     $t = $i / 20; $e = 1 - [math]::Pow(1 - $t, 3)
     [Hands]::SetCursorPos([int]($p.X + ($x - $p.X) * $e), [int]($p.Y + ($y - $p.Y) * $e)) | Out-Null
     Start-Sleep -Milliseconds 12

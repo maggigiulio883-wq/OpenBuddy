@@ -1,5 +1,5 @@
 // Desktop wrapper: a transparent always-on-top window with the mascot, plus its "brain":
-// "Hey Buddy" / F8 / click -> recording -> Whisper -> Groq or Claude (with desktop tools) -> spoken reply.
+// "Hey Zentex" / F8 / click -> recording -> Whisper -> Groq or Claude (with desktop tools) -> spoken reply.
 const { app, BrowserWindow, ipcMain, Menu, screen, globalShortcut, shell, desktopCapturer, powerMonitor } = require('electron');
 const { spawn, execFile } = require('child_process');
 const readline = require('readline');
@@ -9,7 +9,7 @@ const os = require('os');
 const Anthropic = require('@anthropic-ai/sdk');
 const { parseWake, parseMood, isWebUrl, exeName, findApp, isGameHelp, pickBrain, pickVision, bestGeminiModel, isRiskyClick, lang } = require('./logic');
 
-// Everything Buddy says or shows by himself, in English (default) and German. t('key', ...args) picks the app language.
+// Everything Zentex says or shows by himself, in English (default) and German. t('key', ...args) picks the app language.
 const TXT = {
   en: {
     noMic: 'I can\'t hear anything. Is a microphone plugged in?',
@@ -23,10 +23,10 @@ const TXT = {
     deathRoast: (n, game, how) => `(You just saw on the screen that ${n} died in the game "${game}"${how ? ': ' + how : ''}. Roast ${n} for it in ONE short sentence, fitting your personality. Do not use tools.)`,
     go: 'Go!',
     hud: (score, left) => `Hits: ${score} · ${left} s left`,
-    gameDone: (n, secs, score, missed, best, record) => `(You just played Whack-a-Buddy: ${n} hit you ${score} times in ${secs} seconds and missed ${missed} times. Record: ${best}${record ? ', that is a NEW RECORD' : ''}. Say ONE short sentence about it fitting your personality and mention the number of hits. Do not use tools.)`,
+    gameDone: (n, secs, score, missed, best, record) => `(You just played Whack-a-Zentex: ${n} hit you ${score} times in ${secs} seconds and missed ${missed} times. Record: ${best}${record ? ', that is a NEW RECORD' : ''}. Say ONE short sentence about it fitting your personality and mention the number of hits. Do not use tools.)`,
     gameLine: (score, best, record) => `[${record ? 'surprised' : 'laugh'}] ${score} hits! ${record ? 'New record!' : 'Record: ' + best + '.'}`,
     noSearchKey: '[sad] For web search I need a Groq key. Add it in the settings.',
-    searchSystem: persona => `You are Buddy, a raccoon assistant (${persona}). Search the web and answer in English in at most three short, concrete sentences that can be read out loud: no links, no sources, no Markdown, no lists. Start with exactly one mood tag like [normal] or [laugh].`,
+    searchSystem: persona => `You are Zentex, a raccoon assistant (${persona}). Search the web and answer in English in at most three short, concrete sentences that can be read out loud: no links, no sources, no Markdown, no lists. Start with exactly one mood tag like [normal] or [laugh].`,
     searchFailed: code => `[sad] Search isn't working right now, error ${code}.`,
     nothingFound: "[sad] I didn't find anything.",
     tangled: "I got tangled up. Say that again.",
@@ -43,11 +43,11 @@ const TXT = {
     thinkError: status => `Error ${status} while thinking.`,
     broken: 'Something broke.',
     hotkeyTaken: key => `Another program is already using ${key}. Just click me to talk.`,
-    greeting: n => `[laugh] Hey ${n}! I'm Buddy. Click me or say "Hey Buddy" when you need something.`,
+    greeting: n => `[laugh] Hey ${n}! I'm Zentex. Click me or say "Hey Zentex" when you need something.`,
     testVoice: "[laugh] Hey, this is how I sound now. Not bad, right?",
-    settingsTitle: 'Buddy – Settings',
+    settingsTitle: 'Zentex – Settings',
     menu: { listen: 'Listen', look: 'What do you see?', lookAsk: 'Look at my screen and tell me what you see.', mode: 'Mode', frech: 'Cheeky', chill: 'Chill', suess: 'Sweet',
-      abort: 'Stop game', whack: 'Play Whack-a-Buddy', dance: 'Dance', sleep: 'Sleep', forget: 'Forget conversation', settings: 'Settings …', quit: 'Quit' },
+      abort: 'Stop game', whack: 'Play Whack-a-Zentex', dance: 'Dance', sleep: 'Sleep', forget: 'Forget conversation', settings: 'Settings …', quit: 'Quit' },
   },
   de: {
     noMic: 'Ich hör nichts. Ist ein Mikrofon angeschlossen?',
@@ -61,10 +61,10 @@ const TXT = {
     deathRoast: (n, game, how) => `(Du hast gerade auf dem Bildschirm gesehen, dass ${n} im Spiel "${game}" gestorben ist${how ? ': ' + how : ''}. Roaste ${n} dafür in EINEM kurzen Satz, passend zu deiner Persönlichkeit. Benutze keine Tools.)`,
     go: 'Los!',
     hud: (score, left) => `Treffer: ${score} · noch ${left} s`,
-    gameDone: (n, secs, score, missed, best, record) => `(Ihr habt gerade Whack-a-Buddy gespielt: ${n} hat dich in ${secs} Sekunden ${score}-mal getroffen und ${missed}-mal verpasst. Rekord: ${best}${record ? ', das ist ein NEUER REKORD' : ''}. Sag dazu EINEN kurzen Satz passend zu deiner Persönlichkeit und nenne die Trefferzahl. Benutze keine Tools.)`,
+    gameDone: (n, secs, score, missed, best, record) => `(Ihr habt gerade Whack-a-Zentex gespielt: ${n} hat dich in ${secs} Sekunden ${score}-mal getroffen und ${missed}-mal verpasst. Rekord: ${best}${record ? ', das ist ein NEUER REKORD' : ''}. Sag dazu EINEN kurzen Satz passend zu deiner Persönlichkeit und nenne die Trefferzahl. Benutze keine Tools.)`,
     gameLine: (score, best, record) => `[${record ? 'überrascht' : 'lachen'}] ${score} Treffer! ${record ? 'Neuer Rekord!' : 'Rekord: ' + best + '.'}`,
     noSearchKey: '[traurig] Für die Websuche brauche ich einen Groq-Key. Trag ihn in den Einstellungen ein.',
-    searchSystem: persona => `Du bist Buddy, ein Waschbär-Assistent (${persona}). Suche im Web und antworte auf Deutsch in höchstens drei kurzen, konkreten Sätzen, die man laut vorlesen kann: keine Links, keine Quellenangaben, kein Markdown, keine Listen. Beginne mit genau einem Stimmungs-Tag wie [normal] oder [lachen].`,
+    searchSystem: persona => `Du bist Zentex, ein Waschbär-Assistent (${persona}). Suche im Web und antworte auf Deutsch in höchstens drei kurzen, konkreten Sätzen, die man laut vorlesen kann: keine Links, keine Quellenangaben, kein Markdown, keine Listen. Beginne mit genau einem Stimmungs-Tag wie [normal] oder [lachen].`,
     searchFailed: code => `[traurig] Die Suche geht gerade nicht, Fehler ${code}.`,
     nothingFound: '[traurig] Ich hab nichts gefunden.',
     tangled: 'Ich hab mich verheddert. Sag das nochmal.',
@@ -81,11 +81,11 @@ const TXT = {
     thinkError: status => `Fehler ${status} beim Nachdenken.`,
     broken: 'Irgendwas ist kaputt gegangen.',
     hotkeyTaken: key => `Die Taste ${key} benutzt schon ein anderes Programm. Klick mich einfach an zum Reden.`,
-    greeting: n => `[lachen] Hey ${n}! Ich bin Buddy. Klick mich an oder sag „Hey Buddy“, wenn du was willst.`,
+    greeting: n => `[lachen] Hey ${n}! Ich bin Zentex. Klick mich an oder sag „Hey Zentex“, wenn du was willst.`,
     testVoice: '[lachen] Hey, so klinge ich jetzt. Nicht schlecht, oder?',
-    settingsTitle: 'Buddy – Einstellungen',
+    settingsTitle: 'Zentex – Einstellungen',
     menu: { listen: 'Zuhören', look: 'Was siehst du?', lookAsk: 'Guck auf meinen Bildschirm und sag mir, was du siehst.', mode: 'Modus', frech: 'Frech', chill: 'Chill', suess: 'Süß',
-      abort: 'Spiel abbrechen', whack: 'Whack-a-Buddy spielen', dance: 'Tanzen', sleep: 'Schlafen', forget: 'Gespräch vergessen', settings: 'Einstellungen …', quit: 'Beenden' },
+      abort: 'Spiel abbrechen', whack: 'Whack-a-Zentex spielen', dance: 'Tanzen', sleep: 'Schlafen', forget: 'Gespräch vergessen', settings: 'Einstellungen …', quit: 'Beenden' },
   },
 };
 const t = (key, ...args) => { const v = TXT[lang(loadConfig())][key]; return typeof v === 'function' ? v(...args) : v; };
@@ -169,7 +169,7 @@ async function transcribe(bytes, cfg) {
   form.append('file', new Blob([bytes], { type: 'audio/webm' }), 'speech.webm');
   form.append('model', 'whisper-large-v3-turbo');
   form.append('language', lang(cfg));
-  form.append('prompt', `${cfg.name || ''}, Buddy, OBS, Discord, Steam, Twitch, Spotify, YouTube, Telegram, Stream, roasten`);
+  form.append('prompt', `${cfg.name || ''}, Zentex, OBS, Discord, Steam, Twitch, Spotify, YouTube, Telegram, Stream, roasten`);
   const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
     method: 'POST', headers: { Authorization: 'Bearer ' + cfg.groqKey }, body: form,
   });
@@ -200,8 +200,8 @@ ipcMain.on('recorded', async (_e, bytes) => {
   catch (e) { busy = false; speak(errorLine(e)); }
 });
 
-// ---------- wake word: the window sends short speech snippets, Whisper checks them for "Buddy" ----------
-// (The Windows recognizer heard "Hey Buddy" as "Ziel war die", so it can't be used for this.)
+// ---------- wake word: the window sends short speech snippets, Whisper checks them for "Zentex" ----------
+// (The Windows recognizer heard "Hey Zentex" as "Ziel war die", so it can't be used for this.)
 function startWake() { if (enabled('wakeWord') && loadConfig().groqKey) send('wake:on'); else stopWake(); }
 function stopWake() { send('wake:off'); }
 
@@ -222,7 +222,7 @@ ipcMain.on('wake-audio', async (_e, bytes) => {
   if (!wake || busy) return;
   const { rest } = wake;
   busy = true;
-  if (rest.length > 2) answer(rest); // "Hey Buddy, öffne Discord" -> do it straight away
+  if (rest.length > 2) answer(rest); // "Hey Zentex, öffne Discord" -> do it straight away
   else { busy = false; send('wake'); listen(); }
 });
 
@@ -254,7 +254,7 @@ async function chat(provider, cfg, body) {
 const groqChat = (cfg, body) => chat('groq', cfg, body);
 
 // Loading the Ollama model into the graphics card took 3 minutes on the first question.
-// So load it when Buddy starts and keep it there (re-sent every 20 minutes).
+// So load it when Zentex starts and keep it there (re-sent every 20 minutes).
 function warmOllama() {
   const cfg = loadConfig();
   if (pickBrain(cfg) !== 'ollama') return;
@@ -364,7 +364,7 @@ function walkSomewhere() {
 
 // ---------- death roasts: while a game is in front, glance at the screen every 25 s ----------
 // Programs that are not games (lower-case process names); anything else in front counts as a game.
-const NOT_GAMES = new Set(['chrome', 'msedge', 'firefox', 'opera', 'brave', 'explorer', 'discord', 'obs64', 'obs32', 'code', 'buddy',
+const NOT_GAMES = new Set(['chrome', 'msedge', 'firefox', 'opera', 'brave', 'explorer', 'discord', 'obs64', 'obs32', 'code', 'buddy', 'zentex',
   'electron', 'spotify', 'steam', 'steamwebhelper', 'epicgameslauncher', 'telegram', 'whatsapp', 'notepad', 'powershell', 'cmd',
   'windowsterminal', 'taskmgr', 'claude', 'searchhost', 'shellexperiencehost', 'applicationframehost', 'systemsettings', 'lockapp',
   'startmenuexperiencehost', 'textinputhost', 'winword', 'excel', 'powerpnt', 'outlook', 'teams', 'ms-teams', 'zoom', 'vlc']);
@@ -401,7 +401,7 @@ setInterval(async () => {
   finally { deathChecking = false; }
 }, 25000);
 
-// ---------- Whack-a-Buddy: he pops up all over the screen for 30 s, click him before he hides ----------
+// ---------- Whack-a-Zentex: he pops up all over the screen for 30 s, click him before he hides ----------
 let game = null, pendingGame = false, pendingClick = null;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function waitFor(cond, ms) { const end = Date.now() + ms; while (!cond() && Date.now() < end) await sleep(25); }
@@ -485,13 +485,13 @@ function useHands(action, extra = {}) {
     { windowsHide: true, env: { ...process.env, BUDDY_ACTION: action, ...extra } },
     (err, out) => resolve(err ? 'Fehler: ' + err.message : String(out).trim())));
 }
-// Where is "<target>"? Screenshot without Buddy on it, Gemini answers with a box (0-1000), we return real pixels.
+// Where is "<target>"? Screenshot without Zentex on it, Gemini answers with a box (0-1000), we return real pixels.
 // Only Gemini is used: in tests it hit buttons to the pixel, Groq's vision model was off by 100-230 px.
 async function locate(target, cfg) {
   if (!cfg.geminiKey) return { error: 'Für Maus-Steuerung brauche ich einen Gemini-Key (Einstellungen).' };
   if (!geminiUp()) return { error: 'Gemini ist gerade überlastet, ich kann gerade nicht genau zielen. Versuch es gleich nochmal.' };
   const display = screen.getPrimaryDisplay();
-  if (alive()) { win.setOpacity(0); await sleep(120); } // don't let Buddy cover what he looks for
+  if (alive()) { win.setOpacity(0); await sleep(120); } // don't let Zentex cover what he looks for
   let src;
   try {
     const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1280, height: 800 } });
@@ -517,7 +517,7 @@ async function locate(target, cfg) {
 async function pointAt(target, action, cfg) {
   const spot = await locate(target, cfg);
   if (spot.error) return spot.error;
-  if (alive()) win.setIgnoreMouseEvents(true); // a click on a spot under Buddy must reach the app below him
+  if (alive()) win.setIgnoreMouseEvents(true); // a click on a spot under Zentex must reach the app below him
   try { const r = await useHands(action, { BUDDY_X: String(spot.x), BUDDY_Y: String(spot.y) }); return r === 'OK' ? `Erledigt (${action} auf "${target}").` : r; }
   finally { setTimeout(() => { if (alive()) win.setIgnoreMouseEvents(false); }, 300); }
 }
@@ -710,7 +710,7 @@ async function thinkChatOnce(provider, text, cfg, opts = {}) {
     for (const call of msg.tool_calls) {
       let args = {};
       try { args = JSON.parse(call.function.arguments || '{}'); } catch { }
-      // The search answer is already in Buddy's voice: speak it directly (saves a round trip and tokens).
+      // The search answer is already in Zentex's voice: speak it directly (saves a round trip and tokens).
       if (call.function.name === 'web_search') return remember(text, await webSearch(String(args.question || text), cfg));
       const result = await runTool(call.function.name, args);
       if (call.function.name === 'look_at_screen') screen = result;
@@ -778,12 +778,12 @@ function errorLine(e) {
 if (process.env.BUDDY_TEST) global.__buddyRunTool = (n, i) => runTool(n, i);
 
 // ---------- window ----------
-// Tests run a second copy next to the real Buddy, so they use their own data folder (and lock).
+// Tests run a second copy next to the real Zentex, so they use their own data folder (and lock).
 if (process.env.BUDDY_USER_DATA) app.setPath('userData', process.env.BUDDY_USER_DATA);
 const firstCopy = app.requestSingleInstanceLock();
 if (!firstCopy) app.quit();
 app.on('second-instance', () => { if (alive()) win.showInactive(); openSettings(); });
-// Buddy's window never has focus, so Chromium treats it as "in the background" and after a few
+// Zentex's window never has focus, so Chromium treats it as "in the background" and after a few
 // minutes runs its timers only once a minute. That made him notice the end of your sentence a minute late.
 app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
@@ -796,11 +796,11 @@ app.whenReady().then(() => {
     width: 240, height: 330, x: area.x + area.width - 260, y: area.y + Math.max(0, area.height - 340),
     transparent: true, frame: false, resizable: false, hasShadow: false,
     alwaysOnTop: true, skipTaskbar: true,
-    focusable: false, // clicking Buddy must not steal the keyboard from the text field he types into
+    focusable: false, // clicking Zentex must not steal the keyboard from the text field he types into
     webPreferences: { preload: path.join(__dirname, 'preload.js'), autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false },
   });
   win.loadFile('index.html');
-  win.on('closed', () => app.quit()); // no mascot window, no Buddy: quit instead of running on without it
+  win.on('closed', () => app.quit()); // no mascot window, no Zentex: quit instead of running on without it
   win.webContents.on('did-finish-load', () => {
     const cfg = loadConfig();
     startWake();

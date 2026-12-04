@@ -1,4 +1,4 @@
-// Live brain test against Groq with Buddy's real prompt and tool list. Tools are FAKE here:
+// Live brain test against Groq with Zentex's real prompt and tool list. Tools are FAKE here:
 // nothing is opened, closed or sent. Uses the groqKey from BUDDY_CONFIG (path to a config.json).
 // Run: BUDDY_CONFIG="C:/.../GG ai/config.json" node --test brain.live.js
 const test = require('node:test');

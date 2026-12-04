@@ -1,4 +1,4 @@
-# OpenBuddy 🦝
+# Zentex 🦝
 
 **📖 Full guide: [GUIDE.md](GUIDE.md)**
 
@@ -6,11 +6,11 @@ A desktop companion for Windows: a little raccoon with a purple headset that liv
 
 ## What he can do
 
-- **Talk:** say "Hey Buddy", press F8 or click him. Speech goes to Whisper (Groq), the answer is spoken (Fish Audio or the Windows voice).
+- **Talk:** say "Hey Zentex", press F8 or click him. Speech goes to Whisper (Groq), the answer is spoken (Fish Audio or the Windows voice).
 - **Three personalities:** Frech (roasts you), Chill, Süß. Mood faces, outfits, dancing, walking along the screen.
 - **Control your PC:** open and close apps, open links, media keys, and (optional) move the mouse, click and type. Clicks that buy, pay, delete, install or send are always held back until you say yes.
 - **See your screen:** answers "Was siehst du?", helps with games (with a web search), roasts you when you die in a game.
-- **Discord messages** (only after a spoken yes), long-term memory, a mini game (Whack-a-Buddy), a settings window.
+- **Discord messages** (only after a spoken yes), long-term memory, a mini game (Whack-a-Zentex), a settings window.
 
 ## Brains (pick in the settings)
 
@@ -28,10 +28,10 @@ All keys are entered in the settings window and stored only in `config.json` nex
 ```powershell
 npm install
 npm start          # dev
-npm run dist       # builds a portable Buddy.exe into dist/
+npm run dist       # builds a portable Zentex.exe into dist/
 ```
 
-Windows 10/11 only (PowerShell helpers for voice, mouse and keyboard). Buddy speaks **English** by default; switch him to **German** under *Settings → Language*.
+Windows 10/11 only (PowerShell helpers for voice, mouse and keyboard). Zentex speaks **English** by default; switch him to **German** under *Settings → Language*.
 
 ## Tests
 

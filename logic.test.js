@@ -57,18 +57,21 @@ test('F26-N1 normal chat is not treated as game help', () => {
   for (const t of ['Roaste mich', 'Öffne Discord', 'Wie geht es dir?', 'Mach Musik an', 'Was siehst du?', '']) assert.equal(isGameHelp(t), false, t);
 });
 
-test('F13-H1 wake word alone', () => {
-  for (const t of ['Hey Buddy!', 'Hey, buddy!', 'hallo buddy', 'Buddy?', 'Okay Buddy.']) assert.deepEqual(parseWake(t), { rest: '' }, t);
+test('F13-H1 wake word alone, also the way Whisper mishears it', () => {
+  for (const t of ['Hey Zentex!', 'Hey, Zentex!', 'hallo zentex', 'Zentex?', 'Okay Zentex.', 'Hey, Centex!', 'Hey Sentex', 'Hey Zentechs']) assert.deepEqual(parseWake(t), { rest: '' }, t);
 });
-test('F13-H2 wake word plus command in one sentence', () => {
-  assert.deepEqual(parseWake('Hey Buddy, öffne Discord.'), { rest: 'öffne Discord' });
-  assert.deepEqual(parseWake('Hey, Buddy, EFnet Discord'), { rest: 'EFnet Discord' });
+test('F13-H2 wake word plus command in one sentence (real Whisper output)', () => {
+  assert.deepEqual(parseWake('Hey Zentex, öffne Discord.'), { rest: 'öffne Discord' });
+  assert.deepEqual(parseWake('PayZentex. Open Discord.'), { rest: 'Open Discord' });
+  assert.deepEqual(parseWake('Hate Centex. Open Discord.'), { rest: 'Open Discord' });
+  assert.deepEqual(parseWake('Hey Zentex, Open Discord'), { rest: 'Open Discord' });
 });
 test('F13-N1 normal sentences do not wake him', () => {
-  for (const t of ['Ich spiele heute Fortnite mit meinen Freunden.', 'Das war ein guter Stream.', 'Mein Kumpel heißt Bud.', '']) assert.equal(parseWake(t), null, t);
+  for (const t of ['I am playing Fortnite with my friends today.', 'Ich spiele heute Fortnite mit meinen Freunden.', 'Das war ein guter Stream.',
+    'Hey Buddy', 'Der Kontext ist wichtig', 'Sie sendet eine Nachricht', 'Centexas', 'the center', '']) assert.equal(parseWake(t), null, t);
 });
 test('F13-E1 accents and emoji around the wake word', () => {
-  assert.deepEqual(parseWake('😂 Hey Buddy, spiel Musik für Jürgen'), { rest: 'spiel Musik für Jürgen' });
+  assert.deepEqual(parseWake('😂 Hey Zentex, spiel Musik für Jürgen'), { rest: 'spiel Musik für Jürgen' });
 });
 
 test('F15-H1 mood tag drives the face and is not spoken', () => {

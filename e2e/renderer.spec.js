@@ -36,7 +36,7 @@ test('F17-H1 the three modes switch and survive a reload', async ({ page }) => {
   await expect(wrap(page)).toHaveAttribute('data-mode', 'suess');
 });
 
-test('F18-H1 drag moves Buddy and he stays on screen', async ({ page }) => {
+test('F18-H1 drag moves Zentex and he stays on screen', async ({ page }) => {
   const box = await page.locator('#buddy').boundingBox();
   await page.mouse.move(box.x + 100, box.y + 120);
   await page.mouse.down();

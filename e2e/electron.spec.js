@@ -84,7 +84,7 @@ test('F25-H1 settings window opens on first start, saves, and keeps unknown keys
   const before = fs.readFileSync(configPath, 'utf8');
   try {
     const settings = app.windows().find(w => w.url().includes('settings.html')) || await app.waitForEvent('window', w => w.url().includes('settings.html'));
-    await expect(settings.getByRole('heading', { name: 'Buddy – Settings' })).toBeVisible(); // English by default
+    await expect(settings.getByRole('heading', { name: 'Zentex – Settings' })).toBeVisible(); // English by default
     // first start without a name: welcome screen, and saving without a name is refused
     await expect(settings.getByRole('heading', { name: /Welcome/ })).toBeVisible();
     await settings.getByRole('button', { name: 'Save' }).click();
@@ -114,7 +114,7 @@ test('F25-H1 settings window opens on first start, saves, and keeps unknown keys
     await expect(wrap()).toHaveAttribute('data-mode', 'chill');
     // switch to German: the window changes at once, and the choice is saved
     await settings.locator('#language').selectOption('de');
-    await expect(settings.getByRole('heading', { name: 'Buddy – Einstellungen' })).toBeVisible();
+    await expect(settings.getByRole('heading', { name: 'Zentex – Einstellungen' })).toBeVisible();
     await expect(settings.getByLabel('Dein Name')).toHaveValue('Testname');
     await settings.getByRole('button', { name: 'Speichern' }).click();
     await expect(settings.getByRole('status')).toHaveText(/Gespeichert/);
@@ -131,7 +131,7 @@ test('F25-H1 settings window opens on first start, saves, and keeps unknown keys
   }
 });
 
-test('F28-H1 Whack-a-Buddy: countdown, pops up, a click counts as a hit, abort ends it', async () => {
+test('F28-H1 Whack-a-Zentex: countdown, pops up, a click counts as a hit, abort ends it', async () => {
   // he may still be saying hello after the name was saved; a game only starts when he is free
   await expect(wrap()).toHaveAttribute('data-state', 'idle', { timeout: 20000 });
   await app.evaluate(({ ipcMain }) => ipcMain.emit('game-start', {}));
@@ -153,7 +153,7 @@ test('F02-E1 no console errors in the window', async () => {
   expect(errors).toEqual([]);
 });
 
-test('F02-E2 if his window is destroyed from outside, Buddy quits without an error box', async () => {
+test('F02-E2 if his window is destroyed from outside, Zentex quits without an error box', async () => {
   const exited = new Promise(resolve => app.process().once('exit', code => resolve(code)));
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(w => w.webContents.getURL().endsWith('index.html')).destroy());
   const code = await Promise.race([exited, new Promise(r => setTimeout(() => r('still running'), 10000))]);
