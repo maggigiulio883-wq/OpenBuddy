@@ -41,6 +41,8 @@ function startVoice() {
     else if (line.startsWith('TEXT:') && onHeard) { const cb = onHeard; onHeard = null; cb(line.slice(5).trim()); }
   });
   voice.on('exit', () => { earsReady = voiceUp = false; busy = false; });
+  voice.on('error', () => { earsReady = voiceUp = false; });
+  voice.stdin.on('error', () => { });
 }
 
 const VOICE_STYLE = { frech: '2|+10%', chill: '-1|-10%', suess: '2|+40%' }; // rate|pitch per mode
@@ -114,7 +116,7 @@ ipcMain.on('recorded', async (_e, bytes) => {
 
 // ---------- wake word: the window sends short speech snippets, Whisper checks them for "Buddy" ----------
 // (The Windows recognizer heard "Hey Buddy" as "Ziel war die", so it can't be used for this.)
-function startWake() { if (enabled('wakeWord')) send('wake:on'); }
+function startWake() { if (enabled('wakeWord') && loadConfig().groqKey) send('wake:on'); else stopWake(); }
 function stopWake() { send('wake:off'); }
 
 let bossAttempt = 0;
@@ -316,6 +318,7 @@ setInterval(async () => {
   const cfg = loadConfig();
   if (!alive() || deathChecking || busy || asleep || bossAttempt || !pickVision(cfg) || !enabled('deathRoasts') || Date.now() - lastDeath < 60000) return;
   deathChecking = true;
+  let mine = false; // only undo "busy" if this check set it
   try {
     const proc = String(await foregroundProcess()).trim().toLowerCase();
     if (!proc || proc.startsWith('fehler') || NOT_GAMES.has(proc)) return;
@@ -332,10 +335,10 @@ setInterval(async () => {
     const verdict = ((await res.json()).choices[0].message.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
     if (!/^JA\b/i.test(verdict) || busy || bossAttempt) return;
     lastDeath = Date.now();
-    busy = true;
+    busy = mine = true;
     const how = verdict.replace(/^JA[:\s]*/i, '');
     speak(await think(`(Du hast gerade auf dem Bildschirm gesehen, dass ${cfg.name || 'der User'} im Spiel "${proc}" gestorben ist${how ? ': ' + how : ''}. Roaste ${cfg.name || 'ihn'} dafür in EINEM kurzen Satz, passend zu deiner Persönlichkeit. Benutze keine Tools.)`, { tools: false }));
-  } catch { busy = false; }
+  } catch { if (mine) busy = false; }
   finally { deathChecking = false; }
 }, 25000);
 
@@ -720,7 +723,9 @@ if (process.env.BUDDY_TEST) global.__buddyRunTool = (n, i) => runTool(n, i);
 // ---------- window ----------
 // Tests run a second copy next to the real Buddy, so they use their own data folder (and lock).
 if (process.env.BUDDY_USER_DATA) app.setPath('userData', process.env.BUDDY_USER_DATA);
-if (!app.requestSingleInstanceLock()) app.quit();
+const firstCopy = app.requestSingleInstanceLock();
+if (!firstCopy) app.quit();
+app.on('second-instance', () => { if (alive()) win.showInactive(); openSettings(); });
 // Buddy's window never has focus, so Chromium treats it as "in the background" and after a few
 // minutes runs its timers only once a minute. That made him notice the end of your sentence a minute late.
 app.commandLine.appendSwitch('disable-background-timer-throttling');
@@ -728,9 +733,10 @@ app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 
 app.whenReady().then(() => {
-  const { width, height } = screen.getPrimaryDisplay().workAreaSize;
+  if (!firstCopy) return;
+  const area = screen.getPrimaryDisplay().workArea;
   win = new BrowserWindow({
-    width: 240, height: 330, x: width - 260, y: height - 340,
+    width: 240, height: 330, x: area.x + area.width - 260, y: area.y + Math.max(0, area.height - 340),
     transparent: true, frame: false, resizable: false, hasShadow: false,
     alwaysOnTop: true, skipTaskbar: true,
     focusable: false, // clicking Buddy must not steal the keyboard from the text field he types into
@@ -742,7 +748,9 @@ app.whenReady().then(() => {
     const cfg = loadConfig();
     startWake();
     send('outfit:' + JSON.stringify(cfg.outfit || {}));
-    if (!pickBrain(cfg)) openSettings(); // first start: he has no brain yet
+    // First start: ask for the name (welcome screen); also open the settings if he has no brain yet.
+    if (!cfg.name) openSettings(true);
+    else if (!pickBrain(cfg)) openSettings();
   });
   // Stay above other windows: use the highest "on top" level and re-assert it, because Windows
   // sometimes drops it when another app opens or "Show desktop" is used.
@@ -797,7 +805,7 @@ ipcMain.on('menu', () => {
     { label: 'Schlafen', click: cmd('sleep') },
     { label: 'Gespräch vergessen', click: () => { history = []; } },
     { type: 'separator' },
-    { label: 'Einstellungen …', click: openSettings },
+    { label: 'Einstellungen …', click: () => openSettings() },
     { label: 'Beenden', click: () => app.quit() },
   ]).popup({ window: win });
 });
@@ -812,26 +820,30 @@ const VOICE_PRESETS = [
 const SETTING_KEYS = ['name', 'notes', 'groqKey', 'geminiKey', 'brain', 'apiKey', 'fishKey', 'fishVoice', 'fishModel',
   'wakeWord', 'proactive', 'walk', 'autostart', 'deathRoasts', 'computerControl', 'outfit', 'ollamaModel'];
 let settingsWin = null;
-function openSettings() {
+function openSettings(welcome = false) {
   if (settingsWin && !settingsWin.isDestroyed()) { settingsWin.show(); settingsWin.focus(); return; }
+  const area = screen.getPrimaryDisplay().workArea;
   settingsWin = new BrowserWindow({
-    width: 620, height: 760, minWidth: 480, minHeight: 500, title: 'Buddy – Einstellungen',
+    width: Math.min(620, area.width), height: Math.min(760, area.height), minWidth: 400, minHeight: 400, center: true, title: 'Buddy – Einstellungen',
     backgroundColor: '#100e17', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'settings-preload.js') },
   });
-  settingsWin.loadFile('settings.html');
+  settingsWin.loadFile('settings.html', welcome ? { query: { welcome: '1' } } : {});
 }
 ipcMain.handle('settings:get', () => ({ config: loadConfig(), memory: loadMemory(), outfits: OUTFITS, voices: VOICE_PRESETS, mode }));
 ipcMain.handle('settings:save', (_e, { config, memory, newMode }) => {
   const cfg = loadConfig();
+  const hadName = !!cfg.name;
   for (const key of SETTING_KEYS) if (config && key in config) cfg[key] = config[key];
   fs.writeFileSync(configPath, JSON.stringify(cfg, null, 2));
   if (Array.isArray(memory)) saveMemory(memory.map(String).map(s => s.trim()).filter(Boolean));
   if (PERSONAS[newMode]) send('mode:' + newMode);
-  enabled('wakeWord') ? startWake() : stopWake();
+  startWake();
   applyAutostart();
   send('outfit:' + JSON.stringify(cfg.outfit || {}));
   fishWarned = false;
+  // Just told us the name for the first time: say hello.
+  if (!hadName && cfg.name && !busy) speak(`[lachen] Hey ${cfg.name}! Ich bin Buddy. Klick mich an oder sag „Hey Buddy“, wenn du was willst.`);
   return true;
 });
 ipcMain.handle('settings:test-voice', () => { if (!busy) speak('[lachen] Hey, so klinge ich jetzt. Nicht schlecht, oder?'); });

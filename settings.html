@@ -50,6 +50,9 @@
   footer .inner { max-width:620px; margin:0 auto; display:flex; align-items:center; justify-content:flex-end; gap:12px; }
   #status { color:var(--muted); margin-right:auto; }
   #status.ok { color:var(--ok); } #status.err { color:var(--err); }
+  .welcome { border-color:var(--accent); background:linear-gradient(135deg, #24173f, #18151f); }
+  .welcome p { margin:0; color:var(--text); }
+  input.missing { border-color:var(--err); }
   @media (max-width:520px) { .row { grid-template-columns:1fr; } .hint { grid-column:1; } }
 </style>
 </head>
@@ -59,6 +62,11 @@
     <div class="logo" aria-hidden="true">🦝</div>
     <div><h1>Buddy – Einstellungen</h1><p>Richte zuerst Buddys Antworten ein. Persönlichkeit und Stimme kannst du jederzeit anpassen.</p></div>
   </header>
+
+  <section id="welcome" class="welcome" aria-labelledby="h-welcome" hidden>
+    <h2 id="h-welcome">Willkommen! 👋</h2>
+    <p>Ich bin Buddy, dein Waschbär für den Desktop. Wie heißt du? Trag deinen Namen unten ein, dann weiß ich, wen ich roasten darf.</p>
+  </section>
 
   <section aria-labelledby="h-brain">
     <h2 id="h-brain">KI-Anbieter</h2>
@@ -181,8 +189,12 @@ async function load() {
   setActionsDisabled(false);
 }
 
+const welcome = new URLSearchParams(location.search).has('welcome');
 async function save() {
   if ($('save').disabled) return false;
+  // The name is needed: Buddy talks to you by name.
+  if (!$('name').value.trim()) { $('name').classList.add('missing'); $('name').focus(); setStatus('Bitte gib deinen Namen ein.', 'err'); return false; }
+  $('name').classList.remove('missing');
   const voice = $('fishVoice').value === 'custom' ? $('fishVoiceCustom').value.trim() : $('fishVoice').value;
   const config = {
     name: $('name').value.trim(), notes: $('notes').value.trim(),
@@ -227,7 +239,8 @@ $('testVoice').addEventListener('click', async () => {
 });
 $('save').addEventListener('click', save);
 document.addEventListener('keydown', e => { if (e.ctrlKey && e.key === 's') { e.preventDefault(); save(); } });
-load().catch(e => setStatus('Einstellungen konnten nicht geladen werden: ' + e.message, 'err'));
+load().then(() => { if (welcome || !$('name').value) { $('welcome').hidden = false; $('name').focus(); } })
+  .catch(e => setStatus('Einstellungen konnten nicht geladen werden: ' + e.message, 'err'));
 </script>
 </body>
 </html>
