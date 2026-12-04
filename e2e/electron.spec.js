@@ -84,31 +84,36 @@ test('F25-H1 settings window opens on first start, saves, and keeps unknown keys
   const before = fs.readFileSync(configPath, 'utf8');
   try {
     const settings = app.windows().find(w => w.url().includes('settings.html')) || await app.waitForEvent('window', w => w.url().includes('settings.html'));
-    await expect(settings.getByRole('heading', { name: 'Buddy – Einstellungen' })).toBeVisible();
+    await expect(settings.getByRole('heading', { name: 'Buddy – Settings' })).toBeVisible();
     // first start without a name: welcome screen, and saving without a name is refused
-    await expect(settings.getByRole('heading', { name: /Willkommen/ })).toBeVisible();
-    await settings.getByRole('button', { name: 'Speichern' }).click();
-    await expect(settings.getByRole('status')).toHaveText('Bitte gib deinen Namen ein.');
+    await expect(settings.getByRole('heading', { name: /Welcome/ })).toBeVisible();
+    await settings.getByRole('button', { name: 'Save' }).click();
+    await expect(settings.getByRole('status')).toHaveText('Please enter your name.');
     expect(JSON.parse(fs.readFileSync(configPath, 'utf8')).name || '').toBe('');
-    // custom voice id only shows when "Eigene ID" is picked
-    await expect(settings.getByLabel('Eigene Voice-ID')).toBeHidden();
+    // custom voice id only shows when "Custom ID" is picked
+    await expect(settings.getByLabel('Custom voice ID')).toBeHidden();
     await settings.locator('#fishVoice').selectOption('custom');
-    await expect(settings.getByLabel('Eigene Voice-ID')).toBeVisible();
+    await expect(settings.getByLabel('Custom voice ID')).toBeVisible();
     await settings.locator('#fishVoice').selectOption('');
-    await settings.getByLabel('Dein Name').fill('Testname');
+    // switching the language changes the page at once, and back
+    await settings.getByLabel('Language').selectOption('de');
+    await expect(settings.getByRole('button', { name: 'Speichern' })).toBeVisible();
+    await settings.getByLabel('Sprache').selectOption('en');
+    await settings.getByLabel('Your name').fill('Testname');
     await settings.getByRole('button', { name: 'Chill' }).click();
-    await settings.getByLabel('Hut').selectOption('crown');
-    await settings.getByLabel('Gemini-Key').fill('test-gemini-key');
-    await settings.getByLabel('Wer denkt?').selectOption('gemini');
-    await settings.getByLabel('Neuer Fakt').fill('mag Pizza');
-    await settings.getByRole('button', { name: 'Hinzufügen' }).click();
-    await settings.getByRole('button', { name: 'Speichern' }).click();
-    await expect(settings.getByRole('status')).toHaveText(/Gespeichert/);
+    await settings.getByLabel('Hat', { exact: true }).selectOption('crown');
+    await settings.getByLabel('Gemini key').fill('test-gemini-key');
+    await settings.getByLabel('Who thinks?').selectOption('gemini');
+    await settings.getByLabel('New fact').fill('mag Pizza');
+    await settings.getByRole('button', { name: 'Add' }).click();
+    await settings.getByRole('button', { name: 'Save' }).click();
+    await expect(settings.getByRole('status')).toHaveText(/Saved/);
     const saved = JSON.parse(fs.readFileSync(configPath, 'utf8'));
     expect(saved.name).toBe('Testname');
     expect(saved.outfit.hat).toBe('crown');
     expect(saved.geminiKey).toBe('test-gemini-key');
     expect(saved.brain).toBe('gemini');
+    expect(saved.language).toBe('en');
     await expect(wrap()).toHaveAttribute('data-hat', 'crown');
     await expect(wrap()).toHaveAttribute('data-mode', 'chill');
     // the window can only write the allowed keys
@@ -130,7 +135,7 @@ test('F28-H1 Whack-a-Buddy: countdown, pops up, a click counts as a hit, abort e
   await expect(win.getByRole('status')).toHaveText('3');
   await expect(wrap()).toHaveAttribute('data-game', 'up', { timeout: 6000 });
   await win.locator('#buddy').click({ position: { x: 100, y: 150 } });
-  await expect(win.getByRole('status')).toHaveText(/Treffer: 1/, { timeout: 3000 });
+  await expect(win.getByRole('status')).toHaveText(/Hits: 1/, { timeout: 3000 });
   // a miss does not count: wait for the next pop and do nothing
   await expect(wrap()).toHaveAttribute('data-game', 'up', { timeout: 3000 });
   await app.evaluate(({ ipcMain }) => ipcMain.emit('game-abort', {}));

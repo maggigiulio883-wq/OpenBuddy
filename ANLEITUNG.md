@@ -14,7 +14,7 @@ Läuft auf **Windows 10 und 11**.
 2. Leg sie in einen eigenen Ordner, z. B. `Dokumente\OpenBuddy`. Dort speichert Buddy später auch seine Einstellungen.
 3. Doppelklick auf `Buddy.exe`.
    - Windows warnt beim ersten Start vielleicht („Der Computer wurde geschützt“), weil die exe nicht signiert ist. Klick dann auf **Weitere Informationen → Trotzdem ausführen**.
-4. Buddy erscheint unten rechts, und das Einstellungsfenster öffnet sich automatisch mit einer **Begrüßung**: Gib dort deinen **Namen** ein (Pflicht) und am besten gleich einen Key (siehe nächster Abschnitt). Nach dem Speichern begrüßt Buddy dich mit Namen.
+4. Buddy erscheint unten rechts, und das Einstellungsfenster öffnet sich automatisch (zuerst auf Englisch; ganz oben bei **Language** kannst du **Deutsch** wählen) mit einer **Begrüßung**: Gib dort deinen **Namen** ein (Pflicht) und am besten gleich einen Key (siehe nächster Abschnitt). Nach dem Speichern begrüßt Buddy dich mit Namen.
 
 ### Variante B: aus dem Quellcode
 
@@ -90,6 +90,7 @@ Ollama braucht keinen Key und hat kein Limit, ist aber langsamer (etwa 10 Sekund
 
 ## 5. Einstellungen
 
+- **Sprache:** **English** (Standard) oder **Deutsch**. Ändert Einstellungen, Menü, Buddys Antworten und die Spracherkennung. Steht ganz oben unter „Du“ / „You“.
 - **Du:** dein Name und „Über dich“. Je mehr Buddy über dich weiß, desto besser die Roasts.
 - **Buddy:** Persönlichkeit (**Frech**, **Chill**, **Süß**) und Outfit (Hüte, Brillen, Hoodie, Fliege).
 - **Stimme:** Fish-Audio-Key und Stimme wählen, „Stimme testen“.

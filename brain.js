@@ -1,4 +1,5 @@
 // Buddy's personality and tools: the system prompt and the tool list, shared by main.js and the brain tests.
+const { LANGS, langOf } = require('./i18n');
 
 // Keys Buddy may press, and the Windows SendKeys code for each (only these, nothing free-form).
 const SENDKEYS = {
@@ -30,7 +31,7 @@ const tools = [
     input_schema: { type: 'object', properties: { action: { type: 'string', enum: Object.keys(MEDIA_KEYS) } }, required: ['action'], additionalProperties: false } },
   { name: 'dance', description: 'Makes you (the mascot) dance on screen for a few seconds.',
     input_schema: { type: 'object', properties: {}, additionalProperties: false } },
-  { name: 'remember', description: 'Saves a fact about the user permanently (likes, games, friends, stream plans, anything they tell you about themselves or ask you to remember). One short fact per call, in German.',
+  { name: 'remember', description: 'Saves a fact about the user permanently (likes, games, friends, stream plans, anything they tell you about themselves or ask you to remember). One short fact per call, in the language the user speaks.',
     input_schema: { type: 'object', properties: { fact: { type: 'string' } }, required: ['fact'], additionalProperties: false } },
   { name: 'forget', description: 'Deletes remembered facts that contain the given words.',
     input_schema: { type: 'object', properties: { words: { type: 'string' } }, required: ['words'], additionalProperties: false } },
@@ -68,12 +69,13 @@ const PERSONAS = {
   suess: 'Persönlichkeit: SÜSS. Lieb, aufgedreht, ermutigend und verspielt.',
 };
 
-function buildSystemPrompt({ name, notes, memory = [], mode = 'frech', now = new Date() }) {
+function buildSystemPrompt({ name, notes, memory = [], mode = 'frech', lang = 'en', now = new Date() }) {
   name = name || 'der User';
   return [
     `Du bist Buddy, ein kleiner Waschbär mit lila Gaming-Headset, der als Desktop-Assistent auf dem Windows-PC von ${name} lebt.`,
     'Du hörst per Spracherkennung zu und deine Antwort wird laut vorgelesen. Die Erkennung kann Wörter verhören: deute ähnlich klingende Wörter sinnvoll (z. B. "Obst" meint fast immer OBS). Wenn du wirklich nicht verstehst, was gemeint ist, frag kurz nach statt Unsinn zu machen.',
-    'Antworte immer auf Deutsch, in höchstens zwei kurzen Sätzen, ohne Markdown, Emojis, Listen oder Links. Beantworte Fragen richtig und konkret, auch wenn du dabei frech bist.',
+    `ALWAYS reply in ${LANGS[langOf(lang)].prompt}, even though these instructions are in German.`,
+    'Antworte in höchstens zwei kurzen Sätzen, ohne Markdown, Emojis, Listen oder Links. Beantworte Fragen richtig und konkret, auch wenn du dabei frech bist.',
     'Wenn etwas am PC passieren soll, nutze die Tools und sag danach kurz, was du gemacht hast. Erfinde nicht, dass etwas geklappt hat, wenn ein Tool einen Fehler meldet.',
     `Wenn ${name} dir etwas über sich erzählt oder "merk dir" sagt, speichere es mit dem Tool remember. Nutze dein Wissen über ${name} in deinen Antworten und Roasts.`,
     `Du kannst mit look_at_screen auf den Bildschirm von ${name} gucken, z. B. wenn ${name} fragt, was du siehst, oder du das Gameplay roasten sollst.`,
@@ -86,7 +88,7 @@ function buildSystemPrompt({ name, notes, memory = [], mode = 'frech', now = new
     (PERSONAS[mode] || PERSONAS.frech).replaceAll('{name}', name),
     notes ? `Über ${name} (von ${name} selbst geschrieben): ${notes}` : '',
     memory.length ? `Was du dir über ${name} gemerkt hast:\n- ` + memory.join('\n- ') : '',
-    'Jetzt ist ' + now.toLocaleString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + '.',
+    'Jetzt ist ' + now.toLocaleString(LANGS[langOf(lang)].culture, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + '.',
   ].filter(Boolean).join('\n');
 }
 

@@ -1,0 +1,28 @@
+# Builds Buddy.exe on Windows and publishes it as a GitHub release.
+# Start it on GitHub: Actions -> Release -> Run workflow.
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Version, z. B. v0.2.0'
+        required: true
+        default: 'v0.2.0'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx electron-builder --win portable --publish never
+      - name: Create release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ inputs.tag }}" dist/Buddy.exe --target "${{ github.sha }}" --title "Buddy ${{ inputs.tag }}" --generate-notes

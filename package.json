@@ -15,6 +15,7 @@
     "files": [
       "main.js",
       "logic.js",
+      "i18n.js",
       "brain.js",
       "settings.html",
       "settings-preload.js",

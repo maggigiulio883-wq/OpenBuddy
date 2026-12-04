@@ -9,7 +9,8 @@ function parseWake(text) {
 }
 
 // "[lachen] Haha, du Noob." -> { mood: 'laugh', text: 'Haha, du Noob.' }. Any [tags] are never spoken.
-const MOODS = { lachen: 'laugh', sauer: 'angry', 'überrascht': 'surprised', verliebt: 'love', traurig: 'sad' };
+const MOODS = { lachen: 'laugh', sauer: 'angry', 'überrascht': 'surprised', verliebt: 'love', traurig: 'sad',
+  laugh: 'laugh', angry: 'angry', surprised: 'surprised', love: 'love', sad: 'sad' }; // English tags too, if the brain translates them
 function parseMood(reply) {
   const tag = String(reply || '').match(/^\s*\[([^\]]+)\]/);
   const mood = tag ? MOODS[tag[1].trim().toLowerCase()] || null : null;
@@ -37,7 +38,7 @@ function findApp(shortcuts, name) {
 }
 
 // "Wie komm ich an dem Boss vorbei?" -> true. Such questions always get a web search, so tips are never made up.
-const HELP = /\b(wie (komm|schaff|besieg|bekomm|krieg|find|mach|lös|loes|überleb|craft|bau)\w*|wo (find|bekomm|krieg|ist)\w*|hilf\w*|tipps?|guide|walkthrough|lösung|loesung|build|skillung|boss\w*|quest\w*|rätsel|raetsel|komm (ich )?nicht (weiter|vorbei))\b/i;
+const HELP = /\b(wie (komm|schaff|besieg|bekomm|krieg|find|mach|lös|loes|überleb|craft|bau)\w*|wo (find|bekomm|krieg|ist)\w*|hilf\w*|tipps?|guide|walkthrough|lösung|loesung|build|skillung|boss\w*|quest\w*|rätsel|raetsel|komm (ich )?nicht (weiter|vorbei)|how (do|can|should) i (beat|get|find|kill|defeat|solve|survive|craft|build|pass|unlock)\w*|where (is|are|do i find|can i find)|help\w*|tips?|stuck|puzzle)\b/i;
 const isGameHelp = text => HELP.test(String(text || ''));
 
 // Which AI thinks: the one picked in the settings if its key is there, otherwise Groq, Gemini, Claude in that order.
@@ -63,7 +64,7 @@ function bestGeminiModel(ids = []) {
 
 // Clicks that buy, pay, delete, install or send something always need a spoken "yes" first,
 // whatever the AI decides (in a test, one brain clicked "In den Warenkorb" without asking).
-const RISKY = /(kauf|bezahl|zahlung|zahlen|checkout|kasse|bestell|order|purchase|buy|warenkorb|cart|abonn|subscribe|lösch|loesch|delete|entfern|remove|deinstall|uninstall|install|send|absend|abschick|post|veröffentlich|publish|teilen|share|überweis|transfer|spende|donat|bestätig|confirm)/i;
+const RISKY = /(kauf|bezahl|zahlung|zahlen|checkout|kasse|bestell|order|purchase|buy|warenkorb|cart|abonn|subscribe|lösch|loesch|delete|entfern|remove|deinstall|uninstall|install|send|absend|abschick|post|veröffentlich|publish|teilen|share|überweis|transfer|spende|donat|bestätig|confirm|\bpay|submit)/i;
 const isRiskyClick = target => RISKY.test(String(target || ''));
 
 module.exports = { parseWake, parseMood, isWebUrl, exeName, findApp, isGameHelp, pickBrain, pickVision, bestGeminiModel, isRiskyClick, MOODS };

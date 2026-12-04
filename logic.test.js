@@ -5,10 +5,10 @@ const { parseWake, parseMood, isWebUrl, exeName, findApp, isGameHelp, pickBrain,
 
 test('F30-N1 buying, paying, deleting, installing, sending clicks need a yes first', () => {
   for (const t of ['den Jetzt-kaufen-Button', 'In den Warenkorb', 'Zur Kasse', 'Bestellung abschicken', 'den Absenden-Button', 'Datei löschen',
-    'Deinstallieren', 'Install now', 'Buy', 'Bezahlen mit PayPal', 'Post veröffentlichen', 'Abonnieren', 'Bestätigen']) assert.equal(isRiskyClick(t), true, t);
+    'Deinstallieren', 'Install now', 'Buy', 'Bezahlen mit PayPal', 'Post veröffentlichen', 'Abonnieren', 'Bestätigen', 'Pay now', 'Add to cart', 'Submit order']) assert.equal(isRiskyClick(t), true, t);
 });
 test('F30-H1 normal clicks go straight through', () => {
-  for (const t of ['das Suchfeld von YouTube', 'den Play-Button', 'den Tab Einstellungen', 'das Eingabefeld Name', 'Weiter', 'das Video Minecraft Tutorial']) assert.equal(isRiskyClick(t), false, t);
+  for (const t of ['das Suchfeld von YouTube', 'den Play-Button', 'den Tab Einstellungen', 'das Eingabefeld Name', 'Weiter', 'das Video Minecraft Tutorial', 'the Play button', 'the YouTube search box', 'Display settings']) assert.equal(isRiskyClick(t), false, t);
 });
 
 test('F27-H1 brain choice: picked one if its key exists, else Groq > Gemini > Claude', () => {
@@ -38,10 +38,11 @@ test('F27-H2 newest stable flash-lite (else flash) model is chosen from the list
 
 test('F26-H1 game-help questions are recognised', () => {
   for (const t of ['Wie komm ich an diesem Boss vorbei?', 'Wo finde ich den Schlüssel?', 'Hilf mir mal bei der Quest', 'Gib mir Tipps für Malenia',
-    'Ich komm nicht weiter', 'Was ist der beste Build für Magier?', 'Wie besiege ich den?']) assert.equal(isGameHelp(t), true, t);
+    'Ich komm nicht weiter', 'Was ist der beste Build für Magier?', 'Wie besiege ich den?',
+    'How do I beat this boss?', 'Where can I find the key?', 'Give me tips for Malenia', "I'm stuck"]) assert.equal(isGameHelp(t), true, t);
 });
 test('F26-N1 normal chat is not treated as game help', () => {
-  for (const t of ['Roaste mich', 'Öffne Discord', 'Wie geht es dir?', 'Mach Musik an', 'Was siehst du?', '']) assert.equal(isGameHelp(t), false, t);
+  for (const t of ['Roaste mich', 'Öffne Discord', 'Wie geht es dir?', 'Mach Musik an', 'Was siehst du?', '', 'Roast me', 'Open Discord', 'How are you?']) assert.equal(isGameHelp(t), false, t);
 });
 
 test('F13-H1 wake word alone', () => {
@@ -62,6 +63,9 @@ test('F15-H1 mood tag drives the face and is not spoken', () => {
   assert.deepEqual(parseMood('[lachen] Haha, du Noob.'), { mood: 'laugh', text: 'Haha, du Noob.' });
   assert.deepEqual(parseMood('[überrascht] Echt jetzt?'), { mood: 'surprised', text: 'Echt jetzt?' });
   assert.deepEqual(parseMood('[Sauer] Lass das.'), { mood: 'angry', text: 'Lass das.' });
+});
+test('F15-H2 English mood tags work too', () => {
+  assert.deepEqual(parseMood('[laugh] Ha.'), { mood: 'laugh', text: 'Ha.' });
 });
 test('F15-E1 unknown, missing or stray tags', () => {
   assert.deepEqual(parseMood('[normal] Okay.'), { mood: null, text: 'Okay.' });
@@ -90,4 +94,17 @@ test('F03-H1 app search prefers exact, then shortest match', () => {
   assert.equal(findApp(s, 'obs').name, 'OBS Studio');
   assert.equal(findApp(s, 'Spotify'), null);
   assert.equal(findApp(s, '  '), null);
+});
+
+const { t, langOf } = require('./i18n');
+test('I18N-H1 English by default, German when picked, unknown falls back to English', () => {
+  assert.equal(langOf(undefined), 'en');
+  assert.equal(langOf('xx'), 'en');
+  assert.equal(t(undefined, 'save'), 'Save');
+  assert.equal(t('de', 'save'), 'Speichern');
+  assert.equal(t('de', 'game.hud', { score: 3, left: 10 }), 'Treffer: 3 · noch 10 s');
+});
+test('I18N-H2 every German text exists in English and the other way round', () => {
+  const { STRINGS } = require('./i18n');
+  assert.deepEqual(Object.keys(STRINGS.de).sort(), Object.keys(STRINGS.en).sort());
 });

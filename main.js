@@ -8,6 +8,7 @@ const fs = require('fs');
 const os = require('os');
 const Anthropic = require('@anthropic-ai/sdk');
 const { parseWake, parseMood, isWebUrl, exeName, findApp, isGameHelp, pickBrain, pickVision, bestGeminiModel, isRiskyClick } = require('./logic');
+const { LANGS, langOf, t } = require('./i18n');
 
 // config.json sits next to the .exe (portable build) or next to this file (dev).
 // BUDDY_CONFIG_DIR: tests use a throw-away folder, so they never touch a real config.json.
@@ -22,6 +23,9 @@ function setConfig(key, value) {
 }
 // Feature switches in config.json; all on unless set to false.
 const enabled = key => loadConfig()[key] !== false;
+// Language from the settings (English by default) and its texts.
+const lang = () => langOf(loadConfig().language);
+const tr = (key, vars) => t(lang(), key, vars);
 const scriptPath = name => path.join(app.isPackaged ? process.resourcesPath : __dirname, name);
 
 let win, mode = 'frech', busy = false;
@@ -32,18 +36,23 @@ const send = c => { if (alive()) win.webContents.send('cmd', c); };
 // ---------- ears and voice: one long-lived PowerShell process (voice.ps1) ----------
 let voice, earsReady = false, voiceUp = false, onHeard = null;
 function startVoice() {
-  voice = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath('voice.ps1')], { windowsHide: true });
+  const p = voice = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath('voice.ps1')],
+    { windowsHide: true, env: { ...process.env, BUDDY_CULTURE: LANGS[lang()].culture } });
   voiceUp = true;
-  readline.createInterface({ input: voice.stdout }).on('line', line => {
+  earsReady = false;
+  readline.createInterface({ input: p.stdout }).on('line', line => {
+    if (p !== voice) return; // an old process that is being replaced
     if (line === 'READY') earsReady = true;
-    else if (line.startsWith('ERR:')) speak('Ich hör nichts. Ist ein Mikrofon angeschlossen?');
+    else if (line.startsWith('ERR:')) speak(tr('say.noMic'));
     else if (line === 'SAID') { busy = false; send('state:idle'); afterSpeech(); }
     else if (line.startsWith('TEXT:') && onHeard) { const cb = onHeard; onHeard = null; cb(line.slice(5).trim()); }
   });
-  voice.on('exit', () => { earsReady = voiceUp = false; busy = false; });
-  voice.on('error', () => { earsReady = voiceUp = false; });
-  voice.stdin.on('error', () => { });
+  p.on('exit', () => { if (p === voice) { earsReady = voiceUp = false; busy = false; } });
+  p.on('error', () => { if (p === voice) earsReady = voiceUp = false; });
+  p.stdin.on('error', () => { });
 }
+// New language: the Windows recognizer and voice are chosen at start, so start a fresh process.
+function restartVoice() { const old = voice; startVoice(); old?.kill(); }
 
 const VOICE_STYLE = { frech: '2|+10%', chill: '-1|-10%', suess: '2|+40%' }; // rate|pitch per mode
 // Fish Audio voice (optional): config.json "fishKey" + "fishVoice" (voice id). Falls back to the Windows voice.
@@ -70,7 +79,7 @@ async function speak(reply) {
   if (cfg.fishKey) {
     try { return await speakFish(text, cfg); }
     catch (e) {
-      if (!fishWarned) { fishWarned = true; text += ` Meine Fish-Stimme geht nicht, Fehler ${e.message}.`; }
+      if (!fishWarned) { fishWarned = true; text += tr('say.fishBroken', { e: e.message }); }
     }
   }
   if (!voiceUp) return setTimeout(() => { busy = false; send('state:idle'); }, 1500 + text.length * 50);
@@ -82,20 +91,20 @@ async function transcribe(bytes, cfg) {
   const form = new FormData();
   form.append('file', new Blob([bytes], { type: 'audio/webm' }), 'speech.webm');
   form.append('model', 'whisper-large-v3-turbo');
-  form.append('language', 'de');
+  form.append('language', LANGS[lang()].whisper);
   form.append('prompt', `${cfg.name || ''}, Buddy, OBS, Discord, Steam, Twitch, Spotify, YouTube, Telegram, Stream, roasten`);
   const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
     method: 'POST', headers: { Authorization: 'Bearer ' + cfg.groqKey }, body: form,
   });
   if (!res.ok) throw Object.assign(new Error(await res.text()), { groqStatus: res.status });
   const text = ((await res.json()).text || '').trim();
-  return /untertitel|amara\.org|vielen dank fürs zuschauen/i.test(text) ? '' : text; // Whisper's typical "silence" hallucinations
+  return /untertitel|amara\.org|vielen dank fürs zuschauen|thanks? (you )?for watching|subtitles by/i.test(text) ? '' : text; // Whisper's typical "silence" hallucinations
 }
 
 function listen() {
   if (busy) return;
   const cfg = loadConfig();
-  if (!cfg.groqKey && !earsReady) return speak('Meine Ohren starten noch, Moment.');
+  if (!cfg.groqKey && !earsReady) return speak(tr('say.earsStarting'));
   busy = true;
   send('state:listening');
   onHeard = text => {
@@ -327,9 +336,9 @@ async function startWhack() {
   const home = win.getPosition();
   const area = screen.getDisplayMatching(win.getBounds()).workArea;
   send('state:idle');
-  for (const n of ['3', '2', '1', 'Los!']) { send('game:hud:' + n); await sleep(700); }
+  for (const n of ['3', '2', '1', tr('game.go')]) { send('game:hud:' + n); await sleep(700); }
   const end = Date.now() + GAME_SECONDS * 1000;
-  const hud = () => send(`game:hud:Treffer: ${game.score} · noch ${Math.max(0, Math.ceil((end - Date.now()) / 1000))} s`);
+  const hud = () => send('game:hud:' + tr('game.hud', { score: game.score, left: Math.max(0, Math.ceil((end - Date.now()) / 1000)) }));
   while (Date.now() < end && !game.abort && alive()) {
     send('game:down');
     await sleep(150);
@@ -354,7 +363,7 @@ async function startWhack() {
   try {
     if (pickBrain(cfg)) line = await think(`(Ihr habt gerade Whack-a-Buddy gespielt: ${cfg.name || 'der User'} hat dich in ${GAME_SECONDS} Sekunden ${score}-mal getroffen und ${missed}-mal verpasst. Rekord: ${best}${record ? ', das ist ein NEUER REKORD' : ''}. Sag dazu EINEN kurzen Satz passend zu deiner Persönlichkeit und nenne die Trefferzahl. Benutze keine Tools.)`, { tools: false });
   } catch { }
-  speak(line || `[${record ? 'überrascht' : 'lachen'}] ${score} Treffer! ${record ? 'Neuer Rekord!' : 'Rekord: ' + best + '.'}`);
+  speak(line || `[${record ? 'überrascht' : 'lachen'}] ${tr('game.hits', { score })} ${record ? tr('game.record') : tr('game.best', { best })}`);
 }
 ipcMain.on('game-hit', () => { if (game && game.up && !game.hit) game.hit = true; });
 ipcMain.on('game-start', () => startWhack());
@@ -438,18 +447,18 @@ async function pointAt(target, action, cfg) {
 
 // ---------- web search: Groq's built-in browser search; its answer is spoken directly ----------
 async function webSearch(question, cfg) {
-  if (!cfg.groqKey) return '[traurig] Für die Websuche brauche ich einen Groq-Key. Trag ihn in den Einstellungen ein.';
+  if (!cfg.groqKey) return tr('say.noSearchKey');
   const res = await groqChat(cfg, {
     model: 'openai/gpt-oss-120b', max_tokens: 700, reasoning_effort: 'low',
     tools: [{ type: 'browser_search' }],
     messages: [
-      { role: 'system', content: `Du bist Buddy, ein Waschbär-Assistent (${PERSONAS[mode].split('.')[0]}). Suche im Web und antworte auf Deutsch in höchstens drei kurzen, konkreten Sätzen, die man laut vorlesen kann: keine Links, keine Quellenangaben, kein Markdown, keine Listen. Beginne mit genau einem Stimmungs-Tag wie [normal] oder [lachen].` },
+      { role: 'system', content: `Du bist Buddy, ein Waschbär-Assistent (${PERSONAS[mode].split('.')[0]}). Suche im Web und antworte auf ${LANGS[lang()].prompt} in höchstens drei kurzen, konkreten Sätzen, die man laut vorlesen kann: keine Links, keine Quellenangaben, kein Markdown, keine Listen. Beginne mit genau einem Stimmungs-Tag wie [normal] oder [lachen].` },
       { role: 'user', content: question },
     ],
   });
-  if (!res.ok) return `[traurig] Die Suche geht gerade nicht, Fehler ${res.status}.`;
+  if (!res.ok) return tr('say.searchDown', { status: res.status });
   const text = (await res.json()).choices[0].message.content || '';
-  return text.replace(/【[^】]*】/g, '').replace(/\[\d+\]|[*#`]/g, '').replace(/\s{2,}/g, ' ').trim() || '[traurig] Ich hab nichts gefunden.';
+  return text.replace(/【[^】]*】/g, '').replace(/\[\d+\]|[*#`]/g, '').replace(/\s{2,}/g, ' ').trim() || tr('say.searchNothing');
 }
 
 // ---------- outfits ----------
@@ -574,7 +583,7 @@ async function runTool(name, input) {
 // ---------- brain ----------
 let history = []; // plain text turns only, so old turns can be trimmed safely
 
-const systemPrompt = cfg => buildSystemPrompt({ name: cfg.name, notes: cfg.notes, memory: loadMemory(), mode });
+const systemPrompt = cfg => buildSystemPrompt({ name: cfg.name, notes: cfg.notes, memory: loadMemory(), mode, lang: langOf(cfg.language) });
 
 function remember(text, reply) {
   history = [...history, { role: 'user', content: text }, { role: 'assistant', content: reply }].slice(-16);
@@ -631,7 +640,7 @@ async function thinkChatOnce(provider, text, cfg, opts = {}) {
       messages.push({ role: 'tool', tool_call_id: call.id, content: result });
     }
   }
-  return 'Ich hab mich verheddert. Sag das nochmal.';
+  return tr('say.tangled');
 }
 
 async function think(text, opts = {}) {
@@ -639,7 +648,7 @@ async function think(text, opts = {}) {
   const brain = pickBrain(cfg);
   if (brain === 'gemini' || brain === 'groq' || brain === 'ollama') return thinkChat(brain, text, cfg, opts);
   const apiKey = cfg.apiKey || process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return '[traurig] Mir fehlt mein Gehirn. Trag in den Einstellungen einen Gemini-, Groq- oder Claude-Key ein.';
+  if (!apiKey) return tr('say.noBrain');
   const client = new Anthropic({ apiKey });
   const messages = [...history, { role: 'user', content: text }];
 
@@ -654,7 +663,7 @@ async function think(text, opts = {}) {
       tools,
       messages,
     });
-    if (response.stop_reason === 'refusal') return 'Nö, das mach ich nicht.';
+    if (response.stop_reason === 'refusal') return tr('say.refuse');
     messages.push({ role: 'assistant', content: response.content });
     if (response.stop_reason === 'pause_turn') continue;
 
@@ -670,24 +679,22 @@ async function think(text, opts = {}) {
     }
     messages.push({ role: 'user', content: results });
   }
-  return 'Ich hab mich verheddert. Sag das nochmal.';
+  return tr('say.tangled');
 }
 
 function errorLine(e) {
   const who = e.provider || 'Groq', status = e.apiStatus || e.groqStatus;
-  if (status === 401 || status === 403 || (status === 400 && /api key|API_KEY_INVALID/i.test(e.message))) return `Mein ${who}-Key ist ungültig. Schau in die Einstellungen.`;
-  if (status === 429) return /per day|RPD|TPD|PerDay/i.test(e.message)
-    ? `Mein Gratis-Limit bei ${who} ist für heute aufgebraucht.`
-    : 'Puh, zu viel auf einmal. Gib mir eine Minute zum Verschnaufen.';
-  if (status >= 500) return `${who} ist gerade überlastet. Versuch es gleich nochmal, oder trag einen Groq-Key als Ersatz ein.`;
-  if (status) return `${who}-Fehler ${status}.`;
-  if (e instanceof TypeError) return 'Ich komm nicht ins Internet.'; // fetch network failure
-  if (e instanceof Anthropic.BadRequestError && /credit balance/i.test(e.message)) return 'Kein Claude-Guthaben mehr.';
-  if (e instanceof Anthropic.AuthenticationError) return 'Mein API-Key ist ungültig. Schau in die config.json.';
-  if (e instanceof Anthropic.RateLimitError) return 'Zu viele Fragen auf einmal. Gib mir kurz Pause.';
-  if (e instanceof Anthropic.APIConnectionError) return 'Ich komm nicht ins Internet.';
-  if (e instanceof Anthropic.APIError) return `Fehler ${e.status} beim Nachdenken.`;
-  return 'Irgendwas ist kaputt gegangen.';
+  if (status === 401 || status === 403 || (status === 400 && /api key|API_KEY_INVALID/i.test(e.message))) return tr('err.key', { who });
+  if (status === 429) return /per day|RPD|TPD|PerDay/i.test(e.message) ? tr('err.day', { who }) : tr('err.minute');
+  if (status >= 500) return tr('err.down', { who });
+  if (status) return tr('err.status', { who, status });
+  if (e instanceof TypeError) return tr('err.offline'); // fetch network failure
+  if (e instanceof Anthropic.BadRequestError && /credit balance/i.test(e.message)) return tr('err.credit');
+  if (e instanceof Anthropic.AuthenticationError) return tr('err.key', { who: 'Claude' });
+  if (e instanceof Anthropic.RateLimitError) return tr('err.rate');
+  if (e instanceof Anthropic.APIConnectionError) return tr('err.offline');
+  if (e instanceof Anthropic.APIError) return tr('err.api', { status: e.status });
+  return tr('err.unknown');
 }
 
 // Test hook: lets the end-to-end tests call a tool directly (only when BUDDY_TEST is set).
@@ -720,6 +727,7 @@ app.whenReady().then(() => {
   win.webContents.on('did-finish-load', () => {
     const cfg = loadConfig();
     startWake();
+    send('lang:' + lang());
     send('outfit:' + JSON.stringify(cfg.outfit || {}));
     // First start: ask for the name (welcome screen); also open the settings if he has no brain yet.
     if (!cfg.name) openSettings(true);
@@ -743,7 +751,7 @@ app.whenReady().then(() => {
   // shortcut: a global hotkey reports only the press, so F8 starts listening and the sentence ends when you pause.
   const hotkey = loadConfig().hotkey || 'F8';
   if (!globalShortcut.register(hotkey, listen)) {
-    setTimeout(() => speak(`Die Taste ${hotkey} benutzt schon ein anderes Programm. Klick mich einfach an zum Reden.`), 4000);
+    setTimeout(() => speak(tr('say.hotkey', { key: hotkey })), 4000);
   }
 });
 ipcMain.on('listen', listen);
@@ -759,39 +767,35 @@ ipcMain.on('dragging', (_e, on) => { dragging = !!on; });
 ipcMain.on('menu', () => {
   const cmd = c => () => send(c);
   Menu.buildFromTemplate([
-    { label: 'Zuhören', click: listen },
-    { label: 'Was siehst du?', click: () => { if (!busy) { busy = true; send('state:thinking'); think('Guck auf meinen Bildschirm und sag mir, was du siehst.').then(speak, e => speak(errorLine(e))); } } },
-    { label: 'Modus', submenu: [
-      { label: 'Frech', click: cmd('mode:frech') },
-      { label: 'Chill', click: cmd('mode:chill') },
-      { label: 'Süß',   click: cmd('mode:suess') },
-    ] },
-    game ? { label: 'Spiel abbrechen', click: () => { if (game) game.abort = true; } }
-         : { label: 'Whack-a-Buddy spielen', click: () => startWhack() },
-    { label: 'Tanzen',   click: cmd('dance') },
-    { label: 'Schlafen', click: cmd('sleep') },
-    { label: 'Gespräch vergessen', click: () => { history = []; } },
+    { label: tr('menu.listen'), click: listen },
+    { label: tr('menu.look'), click: () => { if (!busy) { busy = true; send('state:thinking'); think(tr('look.prompt')).then(speak, e => speak(errorLine(e))); } } },
+    { label: tr('menu.mode'), submenu: ['frech', 'chill', 'suess'].map(m => ({ label: tr('mode.' + m), click: cmd('mode:' + m) })) },
+    game ? { label: tr('menu.gameStop'), click: () => { if (game) game.abort = true; } }
+         : { label: tr('menu.game'), click: () => startWhack() },
+    { label: tr('menu.dance'), click: cmd('dance') },
+    { label: tr('menu.sleep'), click: cmd('sleep') },
+    { label: tr('menu.forget'), click: () => { history = []; } },
     { type: 'separator' },
-    { label: 'Einstellungen …', click: () => openSettings() },
-    { label: 'Beenden', click: () => app.quit() },
+    { label: tr('menu.settings'), click: () => openSettings() },
+    { label: tr('menu.quit'), click: () => app.quit() },
   ]).popup({ window: win });
 });
 
 // ---------- settings window ----------
 const VOICE_PRESETS = [
-  { id: 'c1e7cc926aa5469aa966c353094d4b0b', name: 'Lukas (klar, jung)' },
-  { id: '7b7c88bf825a4ab3bca27d55c26ddf16', name: 'Leon (klar, selbstbewusst)' },
-  { id: '5f4c229ad7c54c55a6fd8f1243cfb0ce', name: 'verity (hell, verspielt)' },
+  { id: 'c1e7cc926aa5469aa966c353094d4b0b', name: 'Lukas (DE)' },
+  { id: '7b7c88bf825a4ab3bca27d55c26ddf16', name: 'Leon (DE)' },
+  { id: '5f4c229ad7c54c55a6fd8f1243cfb0ce', name: 'Verity' },
 ];
 // Only these keys can be written from the settings window.
 const SETTING_KEYS = ['name', 'notes', 'groqKey', 'geminiKey', 'brain', 'apiKey', 'fishKey', 'fishVoice', 'fishModel',
-  'wakeWord', 'proactive', 'walk', 'autostart', 'deathRoasts', 'computerControl', 'outfit', 'ollamaModel'];
+  'wakeWord', 'proactive', 'walk', 'autostart', 'deathRoasts', 'computerControl', 'outfit', 'ollamaModel', 'language'];
 let settingsWin = null;
 function openSettings(welcome = false) {
   if (settingsWin && !settingsWin.isDestroyed()) { settingsWin.show(); settingsWin.focus(); return; }
   const area = screen.getPrimaryDisplay().workArea;
   settingsWin = new BrowserWindow({
-    width: Math.min(620, area.width), height: Math.min(760, area.height), minWidth: 400, minHeight: 400, center: true, title: 'Buddy – Einstellungen',
+    width: Math.min(620, area.width), height: Math.min(760, area.height), minWidth: 400, minHeight: 400, center: true, title: tr('title'),
     backgroundColor: '#100e17', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'settings-preload.js') },
   });
@@ -800,7 +804,7 @@ function openSettings(welcome = false) {
 ipcMain.handle('settings:get', () => ({ config: loadConfig(), memory: loadMemory(), outfits: OUTFITS, voices: VOICE_PRESETS, mode }));
 ipcMain.handle('settings:save', (_e, { config, memory, newMode }) => {
   const cfg = loadConfig();
-  const hadName = !!cfg.name;
+  const hadName = !!cfg.name, oldLang = langOf(cfg.language);
   for (const key of SETTING_KEYS) if (config && key in config) cfg[key] = config[key];
   fs.writeFileSync(configPath, JSON.stringify(cfg, null, 2));
   if (Array.isArray(memory)) saveMemory(memory.map(String).map(s => s.trim()).filter(Boolean));
@@ -809,11 +813,12 @@ ipcMain.handle('settings:save', (_e, { config, memory, newMode }) => {
   applyAutostart();
   send('outfit:' + JSON.stringify(cfg.outfit || {}));
   fishWarned = false;
+  if (langOf(cfg.language) !== oldLang) { restartVoice(); send('lang:' + lang()); if (settingsWin && !settingsWin.isDestroyed()) settingsWin.setTitle(tr('title')); }
   // Just told us the name for the first time: say hello.
-  if (!hadName && cfg.name && !busy) speak(`[lachen] Hey ${cfg.name}! Ich bin Buddy. Klick mich an oder sag „Hey Buddy“, wenn du was willst.`);
+  if (!hadName && cfg.name && !busy) speak(tr('say.hello', { name: cfg.name }));
   return true;
 });
-ipcMain.handle('settings:test-voice', () => { if (!busy) speak('[lachen] Hey, so klinge ich jetzt. Nicht schlecht, oder?'); });
+ipcMain.handle('settings:test-voice', () => { if (!busy) speak(tr('say.testVoice')); });
 
 app.on('will-quit', () => { globalShortcut.unregisterAll(); if (voice) voice.kill(); });
 app.on('window-all-closed', () => app.quit());

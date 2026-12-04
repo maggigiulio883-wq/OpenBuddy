@@ -376,6 +376,7 @@
 </div>
 
 </main>
+<script src="i18n.js"></script>
 <script>
 // Our own lines per mode. Not copied from any other assistant.
 const LINES = {
@@ -392,7 +393,7 @@ if (desk) document.body.classList.add('desktop');
 
 const pick = a => a[Math.floor(Math.random() * a.length)];
 let mode = localStorage.getItem('buddy-mode') || 'frech';
-let stateTimer, sleepTimer;
+let stateTimer, sleepTimer, lang = 'en'; // main.js sends the language from the settings
 
 function syncButtons() {
   document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
@@ -487,6 +488,7 @@ desk?.onCmd(c => {
   else if (c.startsWith('heard:')) { bubble.textContent = '„' + c.slice(6) + '“'; bubble.classList.add('show'); }
   else if (c.startsWith('say:')) say(c.slice(4), true);
   else if (c.startsWith('mode:')) setMode(c.slice(5));
+  else if (c.startsWith('lang:')) { lang = langOf(c.slice(5)); document.documentElement.lang = lang; }
   else if (c === 'dance') setState('dancing', 4000);
   else if (c === 'sleep') setState('sleeping');
 });
@@ -496,7 +498,7 @@ desk?.onCmd(c => {
 async function recordUtterance() {
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-  catch { say('Ich komm nicht an dein Mikrofon.'); return desk.recorded(new Uint8Array()); }
+  catch { say(t(lang, 'say.micBlocked')); return desk.recorded(new Uint8Array()); }
   const ctx = new AudioContext();
   const analyser = ctx.createAnalyser();
   analyser.fftSize = 1024;
