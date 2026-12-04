@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Buddy – Einstellungen</title>
+<title>Buddy – Settings</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
 <style>
   :root { --bg:#100e17; --card:#18151f; --line:#2a2538; --text:#ece8f7; --muted:#a39dba; --accent:#7c3aed; --accent-2:#a78bfa; --ok:#4ade80; --err:#f87171; }
@@ -58,102 +58,119 @@
 <main>
   <header>
     <div class="logo" aria-hidden="true">🦝</div>
-    <div><h1>Buddy – Einstellungen</h1><p>Alles hier wird nur auf deinem PC gespeichert.</p></div>
+    <div><h1 data-i18n="title">Buddy – Settings</h1><p data-i18n="subtitle"></p></div>
   </header>
 
   <section id="welcome" class="welcome" aria-labelledby="h-welcome" hidden>
-    <h2 id="h-welcome">Willkommen! 👋</h2>
-    <p>Ich bin Buddy, dein Waschbär für den Desktop. Wie heißt du? Trag deinen Namen unten ein, dann weiß ich, wen ich roasten darf.</p>
+    <h2 id="h-welcome" data-i18n="welcome.h"></h2>
+    <p data-i18n="welcome.p"></p>
   </section>
 
   <section aria-labelledby="h-you">
-    <h2 id="h-you">Du</h2>
-    <div class="row"><label for="name">Dein Name</label><input type="text" id="name" maxlength="40" placeholder="z. B. Alex"></div>
-    <div class="row top"><label for="notes">Über dich</label><textarea id="notes" maxlength="800" placeholder="Was Buddy über dich wissen soll: Spiele, Stream-Zeiten, Insider …"></textarea></div>
+    <h2 id="h-you" data-i18n="you.h"></h2>
+    <div class="row"><label for="language" data-i18n="language"></label><select id="language"></select></div>
+    <div class="row"><label for="name" data-i18n="name"></label><input type="text" id="name" maxlength="40" data-i18n-ph="name.ph"></div>
+    <div class="row top"><label for="notes" data-i18n="notes"></label><textarea id="notes" maxlength="800" data-i18n-ph="notes.ph"></textarea></div>
   </section>
 
   <section aria-labelledby="h-buddy">
     <h2 id="h-buddy">Buddy</h2>
-    <div class="row"><span class="label" id="l-mode">Persönlichkeit</span>
+    <div class="row"><span class="label" id="l-mode" data-i18n="mode"></span>
       <div class="seg" role="group" aria-labelledby="l-mode" id="mode">
-        <button type="button" data-v="frech">Frech</button><button type="button" data-v="chill">Chill</button><button type="button" data-v="suess">Süß</button>
+        <button type="button" data-v="frech" data-i18n="mode.frech"></button><button type="button" data-v="chill" data-i18n="mode.chill"></button><button type="button" data-v="suess" data-i18n="mode.suess"></button>
       </div>
     </div>
-    <div class="row"><label for="hat">Hut</label><select id="hat"></select></div>
-    <div class="row"><label for="glasses">Brille</label><select id="glasses"></select></div>
-    <div class="row"><label for="body">Kleidung</label><select id="body"></select></div>
+    <div class="row"><label for="hat" data-i18n="hat"></label><select id="hat"></select></div>
+    <div class="row"><label for="glasses" data-i18n="glasses"></label><select id="glasses"></select></div>
+    <div class="row"><label for="body" data-i18n="body"></label><select id="body"></select></div>
   </section>
 
   <section aria-labelledby="h-voice">
-    <h2 id="h-voice">Stimme</h2>
-    <div class="row"><label for="fishKey">Fish-Audio-Key</label><div class="key"><input type="password" id="fishKey" autocomplete="off" spellcheck="false"><button type="button" data-show="fishKey">Zeigen</button></div></div>
-    <div class="hint">Leer lassen = Windows-Stimme. Key von fish.audio → API Keys.</div>
-    <div class="row"><label for="fishVoice">Stimme</label><select id="fishVoice"></select></div>
-    <div class="row" id="customRow" hidden><label for="fishVoiceCustom">Eigene Voice-ID</label><input type="text" id="fishVoiceCustom" spellcheck="false" placeholder="32-stellige ID aus der Fish-Voice-Library"></div>
-    <div class="row"><span></span><div><button type="button" id="testVoice">Stimme testen</button></div></div>
+    <h2 id="h-voice" data-i18n="voice.h"></h2>
+    <div class="row"><label for="fishKey" data-i18n="fishKey"></label><div class="key"><input type="password" id="fishKey" autocomplete="off" spellcheck="false"><button type="button" data-show="fishKey"></button></div></div>
+    <div class="hint" data-i18n="fishKey.hint"></div>
+    <div class="row"><label for="fishVoice" data-i18n="fishVoice"></label><select id="fishVoice"></select></div>
+    <div class="row" id="customRow" hidden><label for="fishVoiceCustom" data-i18n="fishVoiceCustom"></label><input type="text" id="fishVoiceCustom" spellcheck="false" data-i18n-ph="fishVoiceCustom.ph"></div>
+    <div class="row"><span></span><div><button type="button" id="testVoice" data-i18n="testVoice"></button></div></div>
   </section>
 
   <section aria-labelledby="h-brain">
-    <h2 id="h-brain">Gehirn</h2>
-    <div class="row"><label for="brain">Wer denkt?</label>
+    <h2 id="h-brain" data-i18n="brain.h"></h2>
+    <div class="row"><label for="brain" data-i18n="brain"></label>
       <select id="brain">
-        <option value="">Automatisch: Groq denkt, Gemini sieht (empfohlen)</option>
+        <option value="" data-i18n="brain.auto"></option>
         <option value="gemini">Gemini</option>
         <option value="groq">Groq</option>
-        <option value="ollama">Ollama (lokal auf deinem PC, unbegrenzt)</option>
+        <option value="ollama" data-i18n="brain.ollama"></option>
         <option value="claude">Claude</option>
       </select>
     </div>
-    <div class="row" id="ollamaRow"><label for="ollamaModel">Ollama-Modell</label><input type="text" id="ollamaModel" spellcheck="false" placeholder="qwen3:8b"></div>
-    <div class="hint" id="ollamaHint">Kein Key nötig. Ollama muss laufen (Lama-Symbol unten rechts). Läuft es nicht, antwortet Groq.</div>
-    <div class="row"><label for="geminiKey">Gemini-Key</label><div class="key"><input type="password" id="geminiKey" autocomplete="off" spellcheck="false"><button type="button" data-show="geminiKey">Zeigen</button></div></div>
-    <div class="hint">Kostenlos: aistudio.google.com → Get API key. Für Gucken und genaues Klicken mit der Maus.</div>
-    <div class="row"><label for="groqKey">Groq-Key</label><div class="key"><input type="password" id="groqKey" autocomplete="off" spellcheck="false"><button type="button" data-show="groqKey">Zeigen</button></div></div>
-    <div class="hint">Kostenlos: console.groq.com → API Keys. Für Hören (Whisper), „Hey Buddy“ und Websuche, und zum Denken, wenn kein Gemini-Key da ist.</div>
-    <div class="row"><label for="apiKey">Claude-Key (optional)</label><div class="key"><input type="password" id="apiKey" autocomplete="off" spellcheck="false"><button type="button" data-show="apiKey">Zeigen</button></div></div>
-    <div class="hint">Wird nur benutzt, wenn du „Claude“ wählst oder kein anderer Key da ist. Kostet Guthaben.</div>
+    <div class="row" id="ollamaRow"><label for="ollamaModel" data-i18n="ollamaModel"></label><input type="text" id="ollamaModel" spellcheck="false" placeholder="qwen3:8b"></div>
+    <div class="hint" id="ollamaHint" data-i18n="ollama.hint"></div>
+    <div class="row"><label for="geminiKey" data-i18n="geminiKey"></label><div class="key"><input type="password" id="geminiKey" autocomplete="off" spellcheck="false"><button type="button" data-show="geminiKey"></button></div></div>
+    <div class="hint" data-i18n="gemini.hint"></div>
+    <div class="row"><label for="groqKey" data-i18n="groqKey"></label><div class="key"><input type="password" id="groqKey" autocomplete="off" spellcheck="false"><button type="button" data-show="groqKey"></button></div></div>
+    <div class="hint" data-i18n="groq.hint"></div>
+    <div class="row"><label for="apiKey" data-i18n="apiKey"></label><div class="key"><input type="password" id="apiKey" autocomplete="off" spellcheck="false"><button type="button" data-show="apiKey"></button></div></div>
+    <div class="hint" data-i18n="claude.hint"></div>
   </section>
 
   <section aria-labelledby="h-features">
-    <h2 id="h-features">Funktionen</h2>
-    <label class="switch"><span>Auf „Hey Buddy“ hören<small>Kurze Sprach-Schnipsel gehen an Groq, um „Buddy“ zu erkennen.</small></span><input type="checkbox" id="wakeWord"></label>
-    <label class="switch"><span>Maus &amp; Tastatur steuern<small>Buddy darf auf Zuruf klicken und tippen. Vor Kaufen, Löschen oder Absenden fragt er nach.</small></span><input type="checkbox" id="computerControl"></label>
-    <label class="switch"><span>Tod-Roasts<small>Guckt beim Zocken alle 25 Sekunden, ob du gestorben bist.</small></span><input type="checkbox" id="deathRoasts"></label>
-    <label class="switch"><span>Von sich aus reden<small>Ab und zu ein Kommentar zu dem, was du machst.</small></span><input type="checkbox" id="proactive"></label>
-    <label class="switch"><span>Rumlaufen<small>Läuft ab und zu ein Stück am Bildschirm entlang.</small></span><input type="checkbox" id="walk"></label>
-    <label class="switch"><span>Mit Windows starten</span><input type="checkbox" id="autostart"></label>
+    <h2 id="h-features" data-i18n="features.h"></h2>
+    <label class="switch"><span><span data-i18n="sw.wakeWord"></span><small data-i18n="sw.wakeWord.hint"></small></span><input type="checkbox" id="wakeWord"></label>
+    <label class="switch"><span><span data-i18n="sw.computerControl"></span><small data-i18n="sw.computerControl.hint"></small></span><input type="checkbox" id="computerControl"></label>
+    <label class="switch"><span><span data-i18n="sw.deathRoasts"></span><small data-i18n="sw.deathRoasts.hint"></small></span><input type="checkbox" id="deathRoasts"></label>
+    <label class="switch"><span><span data-i18n="sw.proactive"></span><small data-i18n="sw.proactive.hint"></small></span><input type="checkbox" id="proactive"></label>
+    <label class="switch"><span><span data-i18n="sw.walk"></span><small data-i18n="sw.walk.hint"></small></span><input type="checkbox" id="walk"></label>
+    <label class="switch"><span data-i18n="sw.autostart"></span><input type="checkbox" id="autostart"></label>
   </section>
 
   <section aria-labelledby="h-memory">
-    <h2 id="h-memory">Gedächtnis</h2>
-    <ul class="memory" id="memory" aria-label="Was Buddy sich gemerkt hat"></ul>
-    <div class="add"><input type="text" id="newFact" maxlength="300" placeholder="Neuer Fakt, z. B. „Ich spiele am liebsten Valorant“" aria-label="Neuer Fakt"><button type="button" id="addFact">Hinzufügen</button></div>
+    <h2 id="h-memory" data-i18n="memory.h"></h2>
+    <ul class="memory" id="memory" data-i18n-aria="memory.aria"></ul>
+    <div class="add"><input type="text" id="newFact" maxlength="300" data-i18n-ph="newFact.ph" data-i18n-aria="newFact"><button type="button" id="addFact" data-i18n="addFact"></button></div>
   </section>
 </main>
 
-<footer><div class="inner"><span id="status" role="status" aria-live="polite"></span><button type="button" class="primary" id="save">Speichern</button></div></footer>
+<footer><div class="inner"><span id="status" role="status" aria-live="polite"></span><button type="button" class="primary" id="save" data-i18n="save"></button></div></footer>
 
+<script src="i18n.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const LABELS = {
-  hat: { none: 'Kein Hut', cap: 'Lila Cap', beanie: 'Mütze', crown: 'Krone', party: 'Partyhut', wizard: 'Zaubererhut' },
-  glasses: { none: 'Keine Brille', sunglasses: 'Sonnenbrille', nerd: 'Nerd-Brille' },
-  body: { none: 'Nichts', hoodie: 'Hoodie', bowtie: 'Fliege' },
-};
 const SWITCHES = ['wakeWord', 'computerControl', 'deathRoasts', 'proactive', 'walk', 'autostart'];
-let memory = [], mode = 'frech', dirty = false;
+let memory = [], mode = 'frech', dirty = false, lang = 'en', outfits = { hat: [], glasses: [], body: [] }, voices = [];
+const tr = (key, vars) => t(lang, key, vars);
+
+// Puts every text on the page into the chosen language (also when you switch it in the menu).
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.title = tr('title');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = tr(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = tr(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', tr(el.dataset.i18nAria)));
+  document.querySelectorAll('[data-show]').forEach(b => { b.textContent = $(b.dataset.show).type === 'password' ? tr('show') : tr('hide'); });
+  for (const part of ['hat', 'glasses', 'body']) {
+    const v = $(part).value || 'none';
+    $(part).replaceChildren(...outfits[part].map(o => new Option(tr(part + '.' + o), o)));
+    $(part).value = v;
+  }
+  const fv = $('fishVoice').value;
+  $('fishVoice').replaceChildren(new Option(tr('voice.default'), ''), ...voices.map(v => new Option(v.name, v.id)), new Option(tr('voice.custom'), 'custom'));
+  $('fishVoice').value = fv;
+  renderMemory();
+}
 
 function setStatus(text, cls = '') { $('status').textContent = text; $('status').className = cls; }
-function markDirty() { dirty = true; setStatus('Nicht gespeichert'); }
+function markDirty() { dirty = true; setStatus(tr('st.dirty')); }
 
 function renderMemory() {
   const ul = $('memory');
   ul.replaceChildren();
-  if (!memory.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Noch nichts gemerkt.'; ul.append(li); return; }
+  if (!memory.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = tr('memory.empty'); ul.append(li); return; }
   memory.forEach((fact, i) => {
     const li = document.createElement('li');
     const span = document.createElement('span'); span.textContent = fact;
-    const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Löschen'; del.setAttribute('aria-label', 'Löschen: ' + fact);
+    const del = document.createElement('button'); del.type = 'button'; del.textContent = tr('delete'); del.setAttribute('aria-label', tr('delete') + ': ' + fact);
     del.onclick = () => { memory.splice(i, 1); renderMemory(); markDirty(); };
     li.append(span, del); ul.append(li);
   });
@@ -161,19 +178,20 @@ function renderMemory() {
 function renderMode() { document.querySelectorAll('#mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === mode)); }
 
 async function load() {
-  const { config, memory: mem, outfits, voices, mode: m } = await window.settingsApi.get();
+  const data = await window.settingsApi.get();
+  const { config, memory: mem, mode: m } = data;
+  outfits = data.outfits; voices = data.voices; lang = langOf(config.language);
+  $('language').replaceChildren(...Object.entries(LANGS).map(([code, l]) => new Option(l.name, code)));
+  $('language').value = lang;
   $('name').value = config.name || '';
   $('notes').value = config.notes || '';
   for (const k of ['groqKey', 'geminiKey', 'apiKey', 'fishKey']) $(k).value = config[k] || '';
   $('brain').value = config.brain || '';
   $('ollamaModel').value = config.ollamaModel || '';
   showOllama();
-  for (const part of ['hat', 'glasses', 'body']) {
-    $(part).replaceChildren(...outfits[part].map(v => new Option(LABELS[part][v] || v, v)));
-    $(part).value = (config.outfit || {})[part] || 'none';
-  }
+  applyLang();
+  for (const part of ['hat', 'glasses', 'body']) $(part).value = (config.outfit || {})[part] || 'none';
   const known = voices.some(v => v.id === config.fishVoice);
-  $('fishVoice').replaceChildren(new Option('Fish-Standard (wechselt)', ''), ...voices.map(v => new Option(v.name, v.id)), new Option('Eigene ID …', 'custom'));
   $('fishVoice').value = !config.fishVoice ? '' : known ? config.fishVoice : 'custom';
   $('fishVoiceCustom').value = known ? '' : config.fishVoice || '';
   $('customRow').hidden = $('fishVoice').value !== 'custom';
@@ -186,29 +204,30 @@ async function load() {
 const welcome = new URLSearchParams(location.search).has('welcome');
 async function save() {
   // The name is needed: Buddy talks to you by name.
-  if (!$('name').value.trim()) { $('name').classList.add('missing'); $('name').focus(); setStatus('Bitte gib deinen Namen ein.', 'err'); return; }
+  if (!$('name').value.trim()) { $('name').classList.add('missing'); $('name').focus(); setStatus(tr('st.needName'), 'err'); return; }
   $('name').classList.remove('missing');
   const voice = $('fishVoice').value === 'custom' ? $('fishVoiceCustom').value.trim() : $('fishVoice').value;
   const config = {
     name: $('name').value.trim(), notes: $('notes').value.trim(),
     groqKey: $('groqKey').value.trim(), geminiKey: $('geminiKey').value.trim(), brain: $('brain').value,
-    ollamaModel: $('ollamaModel').value.trim(),
+    ollamaModel: $('ollamaModel').value.trim(), language: lang,
     apiKey: $('apiKey').value.trim(), fishKey: $('fishKey').value.trim(),
     fishVoice: voice, outfit: { hat: $('hat').value, glasses: $('glasses').value, body: $('body').value },
   };
   for (const s of SWITCHES) config[s] = $(s).checked;
-  try { await window.settingsApi.save({ config, memory, newMode: mode }); dirty = false; setStatus('Gespeichert ✓', 'ok'); }
-  catch (e) { setStatus('Speichern ging nicht: ' + e.message, 'err'); }
+  try { await window.settingsApi.save({ config, memory, newMode: mode }); dirty = false; setStatus(tr('st.saved'), 'ok'); }
+  catch (e) { setStatus(tr('st.failed') + e.message, 'err'); }
 }
 
 document.addEventListener('input', markDirty);
 document.addEventListener('change', markDirty);
 function showOllama() { const on = $('brain').value === 'ollama'; $('ollamaRow').hidden = !on; $('ollamaHint').hidden = !on; }
 $('brain').addEventListener('change', showOllama);
+$('language').addEventListener('change', () => { lang = $('language').value; applyLang(); markDirty(); });
 $('fishVoice').addEventListener('change', () => { $('customRow').hidden = $('fishVoice').value !== 'custom'; });
 document.querySelectorAll('[data-show]').forEach(b => b.addEventListener('click', () => {
   const input = $(b.dataset.show); const show = input.type === 'password';
-  input.type = show ? 'text' : 'password'; b.textContent = show ? 'Verbergen' : 'Zeigen';
+  input.type = show ? 'text' : 'password'; b.textContent = show ? tr('hide') : tr('show');
 }));
 document.querySelectorAll('#mode button').forEach(b => b.addEventListener('click', () => { mode = b.dataset.v; renderMode(); markDirty(); }));
 $('addFact').addEventListener('click', () => { const f = $('newFact').value.trim(); if (!f) return; memory.push(f); $('newFact').value = ''; renderMemory(); markDirty(); });

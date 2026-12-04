@@ -28,7 +28,7 @@ const FAKE = {
 
 // Same loop as thinkGroq in main.js, but records the tool calls instead of running them.
 async function ask(turns, mode = 'frech', fakes = {}) {
-  const messages = [{ role: 'system', content: buildSystemPrompt({ name: 'Alex', memory: ['Alex streamt mit OBS auf Twitch.'], mode }) }];
+  const messages = [{ role: 'system', content: buildSystemPrompt({ name: 'Alex', memory: ['Alex streamt mit OBS auf Twitch.'], mode, lang: 'de' }) }];
   const calls = [];
   let reply = '';
   for (const t of turns) {
