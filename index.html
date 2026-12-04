@@ -387,6 +387,7 @@ const wrap = document.getElementById('buddy-wrap');
 const svg = document.getElementById('buddy');
 const char = svg.querySelector('.char');
 const bubble = document.getElementById('bubble');
+let appLang = 'en'; // set by main.js ('lang:en' / 'lang:de')
 const desk = window.buddyDesk; // set by the desktop wrapper (preload.js), missing in a normal browser
 if (desk) document.body.classList.add('desktop');
 
@@ -477,6 +478,7 @@ desk?.onCmd(c => {
     wrap.dataset.game = c.slice(5); // down | up | hit
     if (c === 'game:hit') { char.classList.remove('boop'); void char.offsetWidth; char.classList.add('boop'); }
   }
+  else if (c.startsWith('lang:')) appLang = c.slice(5);
   else if (c.startsWith('outfit:')) {
     let o = {}; try { o = JSON.parse(c.slice(7)); } catch { }
     for (const part of ['hat', 'glasses', 'body']) wrap.dataset[part] = o[part] || 'none';
@@ -496,7 +498,7 @@ desk?.onCmd(c => {
 async function recordUtterance() {
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-  catch { say('Ich komm nicht an dein Mikrofon.'); return desk.recorded(new Uint8Array()); }
+  catch { say(appLang === 'de' ? 'Ich komm nicht an dein Mikrofon.' : "I can't reach your microphone."); return desk.recorded(new Uint8Array()); }
   const ctx = new AudioContext();
   const analyser = ctx.createAnalyser();
   analyser.fftSize = 1024;

@@ -2,7 +2,7 @@
 
 OpenBuddy is a little raccoon with a purple headset who lives on your screen. You talk to him, he answers out loud, roasts you, helps you while gaming, and can control your PC.
 
-Runs on **Windows 10 and 11**. Buddy speaks and listens in **German**.
+Runs on **Windows 10 and 11**. Buddy speaks **English** by default; you can switch him (and his menus) to **German** in the settings under **Language**.
 
 ---
 
@@ -33,7 +33,7 @@ Build your own exe: `npm run dist` → the file ends up in `dist\Buddy.exe`.
 
 ## 2. Set up a brain (free)
 
-Buddy needs at least **one** key. Everything is entered in the settings window (right-click Buddy → **Einstellungen …**) and stored only on your PC.
+Buddy needs at least **one** key. Everything is entered in the settings window (right-click Buddy → **Settings …**) and stored only on your PC.
 
 | Key | used for | where to get it |
 |---|---|---|
@@ -58,11 +58,11 @@ Ollama needs no key and has no limit, but it is slower (about 10 seconds per ans
 
 ## 3. Talking to Buddy
 
-- Say **"Hey Buddy"**, pause briefly, then say your sentence. Or all at once: "Hey Buddy, öffne Discord".
+- Say **"Hey Buddy"**, pause briefly, then say your sentence. Or all at once: "Hey Buddy, open Discord".
 - Press **F8** or **click Buddy**, then speak. When you pause briefly, he knows you are done.
 - While he thinks, his speech bubble shows what he understood.
 
-**Examples** (Buddy understands German):
+**Examples** (in German mode, say the German version):
 
 | you say | Buddy does |
 |---|---|
@@ -89,6 +89,8 @@ Ollama needs no key and has no limit, but it is slower (about 10 seconds per ans
 ---
 
 ## 5. Settings
+
+- **Language:** English or Deutsch. Buddy listens, speaks and shows his menus in this language.
 
 - **Du (You):** your name and "Über dich" (about you). The more Buddy knows about you, the better the roasts.
 - **Buddy:** personality (**Frech** = cheeky, **Chill**, **Süß** = sweet) and outfit (hats, glasses, hoodie, bow tie).

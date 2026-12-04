@@ -1,7 +1,20 @@
 // Run: node --test   (no Electron needed)
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseWake, parseMood, isWebUrl, exeName, findApp, isGameHelp, pickBrain, pickVision, bestGeminiModel, isRiskyClick } = require('./logic');
+const { parseWake, parseMood, isWebUrl, exeName, findApp, isGameHelp, pickBrain, pickVision, bestGeminiModel, isRiskyClick, lang } = require('./logic');
+
+test('F31-H1 language: English by default, German only when picked', () => {
+  assert.equal(lang({}), 'en');
+  assert.equal(lang(), 'en');
+  assert.equal(lang({ language: 'de' }), 'de');
+  assert.equal(lang({ language: 'fr' }), 'en');
+});
+test('F31-H2 English mood tags and English game-help questions', () => {
+  assert.deepEqual(parseMood('[laugh] Ha, noob.'), { mood: 'laugh', text: 'Ha, noob.' });
+  assert.deepEqual(parseMood('[surprised] What?'), { mood: 'surprised', text: 'What?' });
+  for (const t of ['How do I beat this boss?', 'Where do I find the key?', 'Help me with this quest', "I'm stuck", 'best build for a mage', 'any tips?']) assert.equal(isGameHelp(t), true, t);
+  for (const t of ['Roast me', 'Open Discord', 'How are you?', 'Play some music', 'What do you see?']) assert.equal(isGameHelp(t), false, t);
+});
 
 test('F30-N1 buying, paying, deleting, installing, sending clicks need a yes first', () => {
   for (const t of ['den Jetzt-kaufen-Button', 'In den Warenkorb', 'Zur Kasse', 'Bestellung abschicken', 'den Absenden-Button', 'Datei löschen',

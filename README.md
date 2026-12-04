@@ -31,7 +31,7 @@ npm start          # dev
 npm run dist       # builds a portable Buddy.exe into dist/
 ```
 
-Windows 10/11 only (PowerShell helpers for voice, mouse and keyboard). Buddy speaks, listens and shows his menus in **German**.
+Windows 10/11 only (PowerShell helpers for voice, mouse and keyboard). Buddy speaks **English** by default; switch him to **German** under *Settings → Language*.
 
 ## Tests
 

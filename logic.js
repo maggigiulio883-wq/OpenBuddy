@@ -9,7 +9,8 @@ function parseWake(text) {
 }
 
 // "[lachen] Haha, du Noob." -> { mood: 'laugh', text: 'Haha, du Noob.' }. Any [tags] are never spoken.
-const MOODS = { lachen: 'laugh', sauer: 'angry', 'überrascht': 'surprised', verliebt: 'love', traurig: 'sad' };
+const MOODS = { lachen: 'laugh', sauer: 'angry', 'überrascht': 'surprised', verliebt: 'love', traurig: 'sad',
+  laugh: 'laugh', angry: 'angry', surprised: 'surprised', love: 'love', sad: 'sad' }; // German and English tags
 function parseMood(reply) {
   const tag = String(reply || '').match(/^\s*\[([^\]]+)\]/);
   const mood = tag ? MOODS[tag[1].trim().toLowerCase()] || null : null;
@@ -37,7 +38,16 @@ function findApp(shortcuts, name) {
 }
 
 // "Wie komm ich an dem Boss vorbei?" -> true. Such questions always get a web search, so tips are never made up.
-const HELP = /\b(wie (komm|schaff|besieg|bekomm|krieg|find|mach|lös|loes|überleb|craft|bau)\w*|wo (find|bekomm|krieg|ist)\w*|hilf\w*|tipps?|guide|walkthrough|lösung|loesung|build|skillung|boss\w*|quest\w*|rätsel|raetsel|komm (ich )?nicht (weiter|vorbei))\b/i;
+const HELP = new RegExp('\\b(' + [
+  // German
+  'wie (komm|schaff|besieg|bekomm|krieg|find|mach|lös|loes|überleb|craft|bau)\\w*', 'wo (find|bekomm|krieg|ist)\\w*', 'hilf\\w*', 'tipps?',
+  'lösung', 'loesung', 'skillung', 'rätsel', 'raetsel', 'komm (ich )?nicht (weiter|vorbei)',
+  // English
+  'how (do|can|to) (i |you )?(beat|get|find|kill|solve|craft|build|unlock|survive|pass|defeat)\\w*', "where (do|can|is|are) (i )?(find|get)?\\w*",
+  'help( me)?', 'tips?', 'stuck', 'best (build|loadout|weapon|class)',
+  // both
+  'guide', 'walkthrough', 'build', 'boss\\w*', 'quest\\w*', 'puzzle',
+].join('|') + ')\\b', 'i');
 const isGameHelp = text => HELP.test(String(text || ''));
 
 // Which AI thinks: the one picked in the settings if its key is there, otherwise Groq, Gemini, Claude in that order.
@@ -66,4 +76,7 @@ function bestGeminiModel(ids = []) {
 const RISKY = /(kauf|bezahl|zahlung|zahlen|checkout|kasse|bestell|order|purchase|buy|warenkorb|cart|abonn|subscribe|lösch|loesch|delete|entfern|remove|deinstall|uninstall|install|send|absend|abschick|post|veröffentlich|publish|teilen|share|überweis|transfer|spende|donat|bestätig|confirm)/i;
 const isRiskyClick = target => RISKY.test(String(target || ''));
 
-module.exports = { parseWake, parseMood, isWebUrl, exeName, findApp, isGameHelp, pickBrain, pickVision, bestGeminiModel, isRiskyClick, MOODS };
+// App language: English unless German is picked in the settings.
+const lang = (cfg = {}) => (cfg.language === 'de' ? 'de' : 'en');
+
+module.exports = { parseWake, parseMood, isWebUrl, exeName, findApp, isGameHelp, pickBrain, pickVision, bestGeminiModel, isRiskyClick, lang, MOODS };

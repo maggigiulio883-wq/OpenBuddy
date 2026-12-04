@@ -1,4 +1,5 @@
-# Buddy's ears and voice, offline, using what is built into Windows (German recognizer + German voice).
+# Buddy's ears and voice, offline, using what is built into Windows (recognizer + voice).
+# Language from the env var BUDDY_LANG: "en" (default) or "de".
 # Protocol on stdin/stdout, one line each:
 #   "listen"                 -> hears one sentence (ends when you pause), prints "TEXT:<heard>" (empty on silence)
 #   "say:<rate>|<pitch>|<t>" -> speaks <t>, prints "SAID" when done. rate -10..10, pitch like +20%
@@ -9,14 +10,18 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Speech
 function Out-Line($s) { [Console]::Out.WriteLine($s); [Console]::Out.Flush() }
 
+$culture = if ($env:BUDDY_LANG -eq 'de') { 'de-DE' } else { 'en-US' }
+$prefix = $culture.Substring(0, 2)
+
 $tts = New-Object System.Speech.Synthesis.SpeechSynthesizer
-$de = $tts.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -like 'de*' } | Select-Object -First 1
-if ($de) { $tts.SelectVoice($de.VoiceInfo.Name) }
+$voice = $tts.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -like "$prefix*" } | Select-Object -First 1
+if ($voice) { $tts.SelectVoice($voice.VoiceInfo.Name) }
 $tts.SetOutputToDefaultAudioDevice()
+$voiceLang = if ($voice) { $voice.VoiceInfo.Culture.Name } else { $culture }
 
 $r = $null
 try {
-  $r = New-Object System.Speech.Recognition.SpeechRecognitionEngine([Globalization.CultureInfo]'de-DE')
+  $r = New-Object System.Speech.Recognition.SpeechRecognitionEngine([Globalization.CultureInfo]$culture)
   $r.LoadGrammar((New-Object System.Speech.Recognition.DictationGrammar))
   $r.SetInputToDefaultAudioDevice()
   $r.EndSilenceTimeout = [TimeSpan]::FromSeconds(0.9)
@@ -33,8 +38,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
     try {
       $tts.Rate = [int]$parts[0]
       $body = [Security.SecurityElement]::Escape($parts[2])
-      $lang = if ($de) { $de.VoiceInfo.Culture.Name } else { 'en-US' }
-      $tts.SpeakSsml("<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='$lang'><prosody pitch='$($parts[1])'>$body</prosody></speak>")
+      $tts.SpeakSsml("<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='$voiceLang'><prosody pitch='$($parts[1])'>$body</prosody></speak>")
     } catch { }
     Out-Line 'SAID'
   }
