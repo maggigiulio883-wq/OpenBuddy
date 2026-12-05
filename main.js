@@ -46,7 +46,7 @@ const TXT = {
     greeting: n => `[laugh] Hey ${n}! I'm Zentex. Click me or say "Hey Zentex" when you need something.`,
     testVoice: "[laugh] Hey, this is how I sound now. Not bad, right?",
     settingsTitle: 'Zentex – Settings',
-    menu: { listen: 'Listen', look: 'What do you see?', lookAsk: 'Look at my screen and tell me what you see.', mode: 'Mode', frech: 'Cheeky', chill: 'Chill', suess: 'Sweet',
+    menu: { open: 'Open Zentex', listen: 'Listen', look: 'What do you see?', lookAsk: 'Look at my screen and tell me what you see.', mode: 'Mode', frech: 'Cheeky', chill: 'Chill', suess: 'Sweet',
       abort: 'Stop game', whack: 'Play Whack-a-Zentex', dance: 'Dance', sleep: 'Sleep', forget: 'Forget conversation', settings: 'Settings …', quit: 'Quit' },
   },
   de: {
@@ -84,7 +84,7 @@ const TXT = {
     greeting: n => `[lachen] Hey ${n}! Ich bin Zentex. Klick mich an oder sag „Hey Zentex“, wenn du was willst.`,
     testVoice: '[lachen] Hey, so klinge ich jetzt. Nicht schlecht, oder?',
     settingsTitle: 'Zentex – Einstellungen',
-    menu: { listen: 'Zuhören', look: 'Was siehst du?', lookAsk: 'Guck auf meinen Bildschirm und sag mir, was du siehst.', mode: 'Modus', frech: 'Frech', chill: 'Chill', suess: 'Süß',
+    menu: { open: 'Zentex öffnen', listen: 'Zuhören', look: 'Was siehst du?', lookAsk: 'Guck auf meinen Bildschirm und sag mir, was du siehst.', mode: 'Modus', frech: 'Frech', chill: 'Chill', suess: 'Süß',
       abort: 'Spiel abbrechen', whack: 'Whack-a-Zentex spielen', dance: 'Tanzen', sleep: 'Schlafen', forget: 'Gespräch vergessen', settings: 'Einstellungen …', quit: 'Beenden' },
   },
 };
@@ -145,11 +145,25 @@ async function speakFish(text, cfg) {
   if (alive()) win.webContents.send('audio', Buffer.from(await res.arrayBuffer()).toString('base64'));
 }
 
+// ---------- chat log: every turn, spoken or typed, for the main window ----------
+const chatLog = [];
+let appWin = null;
+const appAlive = () => appWin && !appWin.isDestroyed();
+function chatPush(m) {
+  const entry = { ...m, at: Date.now() };
+  chatLog.push(entry);
+  if (chatLog.length > 200) chatLog.shift();
+  if (appAlive()) appWin.webContents.send('chat:message', entry);
+}
+const chatBusy = on => { if (appAlive()) appWin.webContents.send('chat:busy', on); };
+
 // The brain starts each reply with a mood tag like [lachen]; it drives the face and is not spoken.
-async function speak(reply) {
+async function speak(reply, opts = {}) {
   busy = true;
   const { mood, text: spoken } = parseMood(reply);
   let text = spoken;
+  chatPush({ from: 'zentex', text, error: !!opts.error });
+  chatBusy(false);
   if (mood) send('mood:' + mood);
   send('say:' + text); // bubble + talking mouth until the audio is done
   const cfg = loadConfig();
@@ -205,12 +219,14 @@ ipcMain.on('recorded', async (_e, bytes) => {
 function startWake() { if (enabled('wakeWord') && loadConfig().groqKey) send('wake:on'); else stopWake(); }
 function stopWake() { send('wake:off'); }
 
-async function answer(text) {
+async function answer(text, opts = {}) {
+  chatPush({ from: 'user', text, voice: !opts.typed });
+  chatBusy(true);
   send('state:thinking');
   send('heard:' + text);
-  let reply;
-  try { reply = await think(text); } catch (e) { reply = errorLine(e); }
-  speak(reply);
+  let reply, error = false;
+  try { reply = await think(text); } catch (e) { reply = errorLine(e); error = true; }
+  speak(reply, { error });
 }
 
 ipcMain.on('wake-audio', async (_e, bytes) => {
@@ -775,14 +791,14 @@ function errorLine(e) {
 }
 
 // Test hook: lets the end-to-end tests call a tool directly (only when BUDDY_TEST is set).
-if (process.env.BUDDY_TEST) global.__buddyRunTool = (n, i) => runTool(n, i);
+if (process.env.BUDDY_TEST) { global.__buddyRunTool = (n, i) => runTool(n, i); global.__openApp = () => openApp(); }
 
 // ---------- window ----------
 // Tests run a second copy next to the real Zentex, so they use their own data folder (and lock).
 if (process.env.BUDDY_USER_DATA) app.setPath('userData', process.env.BUDDY_USER_DATA);
 const firstCopy = app.requestSingleInstanceLock();
 if (!firstCopy) app.quit();
-app.on('second-instance', () => { if (alive()) win.showInactive(); openSettings(); });
+app.on('second-instance', () => { if (alive()) win.showInactive(); openApp(); }); // starting Zentex again opens his main window
 // Zentex's window never has focus, so Chromium treats it as "in the background" and after a few
 // minutes runs its timers only once a minute. That made him notice the end of your sentence a minute late.
 app.commandLine.appendSwitch('disable-background-timer-throttling');
@@ -845,6 +861,8 @@ ipcMain.on('menu', () => {
   const cmd = c => () => send(c);
   const m = t('menu');
   Menu.buildFromTemplate([
+    { label: m.open, click: () => openApp() },
+    { type: 'separator' },
     { label: m.listen, click: listen },
     { label: m.look, click: () => { if (!busy) { busy = true; send('state:thinking'); think(m.lookAsk).then(speak, e => speak(errorLine(e))); } } },
     { label: m.mode, submenu: [
@@ -872,6 +890,37 @@ const VOICE_PRESETS = [
 // Only these keys can be written from the settings window.
 const SETTING_KEYS = ['language', 'name', 'notes', 'groqKey', 'geminiKey', 'brain', 'apiKey', 'fishKey', 'fishVoice', 'fishModel',
   'wakeWord', 'proactive', 'walk', 'autostart', 'deathRoasts', 'computerControl', 'outfit', 'ollamaModel'];
+// ---------- main window (home: chat with Zentex, connections, activity) ----------
+function openApp() {
+  if (appAlive()) { appWin.show(); appWin.focus(); return; }
+  const area = screen.getPrimaryDisplay().workArea;
+  appWin = new BrowserWindow({
+    width: Math.min(1168, area.width), height: Math.min(796, area.height), minWidth: 380, minHeight: 480, center: true,
+    title: 'Zentex', backgroundColor: '#0f0d14', autoHideMenuBar: true, // bg = color-bg token, so no white flash while loading
+    webPreferences: { preload: path.join(__dirname, 'app-preload.js') },
+  });
+  appWin.loadFile('app.html');
+}
+ipcMain.handle('chat:history', () => chatLog);
+ipcMain.handle('chat:send', (_e, text) => {
+  text = String(text || '').trim().slice(0, 1000);
+  if (!text) return 'empty';
+  if (busy) return 'busy';
+  busy = true;
+  answer(text, { typed: true });
+  return 'ok';
+});
+ipcMain.handle('app:status', () => {
+  const cfg = loadConfig();
+  return {
+    language: lang(cfg), name: cfg.name || '', brain: pickBrain(cfg), hasBrain: !!pickBrain(cfg),
+    connections: { groq: !!cfg.groqKey, gemini: !!cfg.geminiKey, ollama: cfg.brain === 'ollama', fish: !!cfg.fishKey, claude: !!cfg.apiKey },
+    wakeWord: enabled('wakeWord'), computerControl: enabled('computerControl'), mode,
+  };
+});
+ipcMain.on('app:open-settings', () => openSettings());
+ipcMain.on('app:listen', () => listen());
+
 let settingsWin = null;
 function openSettings(welcome = false) {
   if (settingsWin && !settingsWin.isDestroyed()) { settingsWin.show(); settingsWin.focus(); return; }
@@ -901,6 +950,7 @@ ipcMain.handle('settings:save', (_e, { config, memory, newMode }) => {
   applyAutostart();
   send('outfit:' + JSON.stringify(cfg.outfit || {}));
   fishWarned = false;
+  if (appAlive()) appWin.webContents.send('app:changed');
   // Just told us the name for the first time: say hello.
   if (!hadName && cfg.name && !busy) speak(t('greeting', cfg.name));
   return true;

@@ -20,7 +20,11 @@
       "settings-preload.js",
       "preload.js",
       "index.html",
-      "package.json"
+      "package.json",
+      "app.html",
+      "app-preload.js",
+      "tokens.css",
+      "ui.css"
     ],
     "extraResources": [
       "voice.ps1",

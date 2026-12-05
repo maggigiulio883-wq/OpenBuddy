@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Zentex</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<style>
+  /* layout only; building blocks come from ui.css, values from tokens.css */
+  .shell { display:grid; grid-template-columns:var(--layout-sidebar) 1fr; height:100vh; }
+  .sidebar { background:var(--color-surface-nav); border-right:1px solid var(--color-border); padding:var(--space-4) var(--space-3); display:flex; flex-direction:column; gap:2px; overflow-y:auto; }
+  .brand { font-family:var(--font-mono); font-weight:700; font-size:var(--text-lg); letter-spacing:.06em; padding:var(--space-2) var(--space-3) var(--space-5); margin:0; }
+  .brand span { color:var(--color-accent-text); }
+  .spacer { flex:1; }
+  .account { display:flex; align-items:center; gap:var(--space-3); padding:var(--space-2); margin-top:var(--space-2); border-radius:var(--radius-sm); }
+  .avatar { width:32px; height:32px; border-radius:50%; background:var(--color-accent); color:var(--color-on-accent); display:grid; place-items:center; font-weight:700; flex:none; }
+  .account b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:160px; }
+  .account small { color:var(--color-text-muted); font-size:var(--text-xs); }
+  .main { display:flex; flex-direction:column; min-width:0; min-height:0; }
+  .topbar { height:var(--layout-topbar); flex:none; display:flex; align-items:center; gap:var(--space-2); padding:0 var(--space-5); border-bottom:1px solid var(--color-border); overflow-x:auto; }
+  .page { flex:1; min-height:0; display:flex; flex-direction:column; }
+  .scroll { flex:1; overflow-y:auto; padding:var(--space-5); }
+  .col { max-width:var(--layout-chat-max); margin:0 auto; width:100%; }
+  .log { display:flex; flex-direction:column; gap:var(--space-2); min-height:100%; }
+  .empty { margin:auto; text-align:center; color:var(--color-text-muted); max-width:340px; }
+  .empty .big { font-size:var(--text-xl); line-height:var(--leading-xl); font-weight:700; color:var(--color-text); margin:0 0 var(--space-2); }
+  .dock { flex:none; padding:0 var(--space-5) var(--space-5); }
+  .dock .notice { margin-bottom:var(--space-3); }
+  h1.title { font-size:var(--text-xl); line-height:var(--leading-xl); margin:0 0 var(--space-2); }
+  .list { display:flex; flex-direction:column; gap:var(--space-2); margin-top:var(--space-4); }
+  .conn { display:flex; align-items:center; gap:var(--space-3); }
+  .conn .what { flex:1; }
+  .conn small { display:block; color:var(--color-text-muted); font-size:var(--text-xs); }
+  .state { font-size:var(--text-xs); font-weight:600; color:var(--color-text-subtle); }
+  .state.on { color:var(--color-success); }
+  .menu-toggle { display:none; }
+  /* narrow window: the sidebar becomes a slide-in panel */
+  @media (max-width: 720px) {
+    .shell { grid-template-columns:1fr; }
+    .sidebar { position:fixed; inset:0 auto 0 0; width:min(var(--layout-sidebar), 86vw); z-index:10; transform:translateX(-100%); transition:transform var(--motion-base); box-shadow:var(--shadow-pop); }
+    .shell.nav-open .sidebar { transform:none; }
+    .menu-toggle { display:grid; }
+    .topbar, .scroll, .dock { padding-left:var(--space-3); padding-right:var(--space-3); }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9H4z"/><path d="M9 20v-6h6v6"/></symbol>
+  <symbol id="panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></symbol>
+  <symbol id="plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</svg>
+
+<div class="shell" id="shell">
+  <nav class="sidebar" aria-label="Main" id="sidebar">
+    <p class="brand" aria-hidden="true">ZEN<span>TEX</span></p>
+    <button class="nav" data-route="home"><svg class="i"><use href="#home"/></svg><span data-t="home"></span></button>
+    <button class="nav" data-route="stream"><svg class="i"><use href="#panel"/></svg><span data-t="stream"></span><span class="badge" data-t="soon"></span></button>
+    <h2 class="nav-label text-label" data-t="assistant"></h2>
+    <button class="nav" data-route="activity"><svg class="i"><use href="#bolt"/></svg><span data-t="activity"></span></button>
+    <button class="nav" data-route="connections"><svg class="i"><use href="#plug"/></svg><span data-t="connections"></span></button>
+    <div class="spacer"></div>
+    <button class="nav" id="settingsBtn"><svg class="i"><use href="#gear"/></svg><span data-t="settings"></span></button>
+    <div class="account"><span class="avatar" id="avatar" aria-hidden="true"></span><span><b id="userName"></b><small id="brainLine"></small></span></div>
+  </nav>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="iconbtn menu-toggle" id="menuToggle" aria-controls="sidebar" aria-expanded="false" data-t-aria="menu"><svg class="i"><use href="#menu"/></svg></button>
+      <div id="chips" style="display:flex; gap:var(--space-2)"></div>
+    </header>
+
+    <!-- S12 home: chat with Zentex -->
+    <main class="page" id="page-home" data-page>
+      <h1 class="sr" data-t="home"></h1>
+      <div class="scroll" id="scroll">
+        <div class="col log" id="log" role="log" aria-live="polite" data-t-aria="logLabel">
+          <div class="empty" id="empty"><p class="big" data-t="emptyTitle"></p><p data-t="emptyText"></p></div>
+        </div>
+      </div>
+      <div class="dock">
+        <div class="col">
+          <div class="notice" id="noBrain" hidden><p data-t="noBrain"></p><button class="btn primary sm" id="noBrainBtn" data-t="openSettings"></button></div>
+          <form class="composer" id="form">
+            <textarea id="text" rows="2" maxlength="1000" data-t-aria="inputLabel" data-t-ph="inputPh" aria-describedby="ptt"></textarea>
+            <div class="foot">
+              <button type="button" class="ptt" id="ptt"><svg class="i"><use href="#mic"/></svg><span data-t="ptt"></span></button>
+              <button type="submit" class="send" id="send" data-t-aria="send"><svg class="i"><use href="#send"/></svg></button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+
+    <!-- S11 connections -->
+    <main class="page" id="page-connections" data-page hidden>
+      <div class="scroll"><div class="col">
+        <h1 class="title" data-t="connections"></h1>
+        <p class="muted" data-t="connIntro"></p>
+        <div class="list" id="connList"></div>
+        <p style="margin-top:var(--space-5)"><button class="btn secondary" id="connSettings" data-t="openSettings"></button></p>
+      </div></div>
+    </main>
+
+    <!-- S16 activity -->
+    <main class="page" id="page-activity" data-page hidden>
+      <div class="scroll"><div class="col">
+        <h1 class="title" data-t="activity"></h1>
+        <p class="muted" data-t="activityIntro"></p>
+        <div class="list" id="activityList"></div>
+      </div></div>
+    </main>
+
+    <!-- S13 stream panel (not built yet) -->
+    <main class="page" id="page-stream" data-page hidden>
+      <div class="scroll"><div class="col">
+        <h1 class="title" data-t="stream"></h1>
+        <div class="card"><p style="margin:0" data-t="streamSoon"></p></div>
+      </div></div>
+    </main>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const T = {
+  en: {
+    home: 'Home', stream: 'Stream panel', soon: 'SOON', assistant: 'Assistant', activity: 'Activity', connections: 'Connections', settings: 'Settings', menu: 'Menu',
+    logLabel: 'Conversation with Zentex', emptyTitle: 'Hi, I’m Zentex.', emptyText: 'Say “Hey Zentex”, click me on your desktop, or type below.',
+    inputLabel: 'Message to Zentex', inputPh: 'Ask Zentex anything …', ptt: 'Talk instead', send: 'Send', spoken: 'spoken', you: 'You', zentex: 'Zentex',
+    noBrain: 'Zentex has no brain yet. Add a free Groq or Gemini key in the settings.', openSettings: 'Open settings', busy: 'Wait a moment, I’m still busy.',
+    retry: 'Try again', connIntro: 'What Zentex is connected to. Keys are entered in the settings and stay on this PC.',
+    on: 'Connected', off: 'Not set up', activityIntro: 'Everything Zentex said on his own or after a question, newest first.', activityEmpty: 'Nothing yet.',
+    streamSoon: 'Live stats, a big Go Live button and quick actions for your stream are coming here. For now, ask Zentex out loud (e.g. “open OBS”).',
+    brainNone: 'no brain yet', brainIs: b => 'brain: ' + b, noName: 'Set your name',
+    conn: { groq: ['Groq', 'Thinking, listening, wake word, web search'], gemini: ['Gemini', 'Seeing the screen, clicking precisely'],
+      ollama: ['Ollama', 'Thinking on this PC, no limit'], fish: ['Fish Audio', 'A nicer voice'], claude: ['Claude', 'Thinking (paid)'] },
+  },
+  de: {
+    home: 'Start', stream: 'Stream-Panel', soon: 'BALD', assistant: 'Assistent', activity: 'Verlauf', connections: 'Verbindungen', settings: 'Einstellungen', menu: 'Menü',
+    logLabel: 'Gespräch mit Zentex', emptyTitle: 'Hi, ich bin Zentex.', emptyText: 'Sag „Hey Zentex“, klick mich auf dem Desktop an oder schreib unten.',
+    inputLabel: 'Nachricht an Zentex', inputPh: 'Frag Zentex irgendwas …', ptt: 'Lieber reden', send: 'Senden', spoken: 'gesprochen', you: 'Du', zentex: 'Zentex',
+    noBrain: 'Zentex hat noch kein Gehirn. Trag in den Einstellungen einen kostenlosen Groq- oder Gemini-Key ein.', openSettings: 'Einstellungen öffnen', busy: 'Moment, ich bin noch beschäftigt.',
+    retry: 'Nochmal', connIntro: 'Womit Zentex verbunden ist. Keys trägst du in den Einstellungen ein, sie bleiben auf diesem PC.',
+    on: 'Verbunden', off: 'Nicht eingerichtet', activityIntro: 'Alles, was Zentex gesagt hat, von selbst oder auf eine Frage hin, neueste zuerst.', activityEmpty: 'Noch nichts.',
+    streamSoon: 'Hier kommen Live-Werte, ein großer Go-Live-Button und Schnellaktionen für deinen Stream. Bis dahin: frag Zentex einfach laut (z. B. „öffne OBS“).',
+    brainNone: 'noch kein Gehirn', brainIs: b => 'Gehirn: ' + b, noName: 'Namen festlegen',
+    conn: { groq: ['Groq', 'Denken, Zuhören, Aktivierungswort, Websuche'], gemini: ['Gemini', 'Bildschirm sehen, genau klicken'],
+      ollama: ['Ollama', 'Denken auf diesem PC, ohne Limit'], fish: ['Fish Audio', 'Eine schönere Stimme'], claude: ['Claude', 'Denken (kostet)'] },
+  },
+};
+let L = T.en, status = null, messages = [], lastUserText = '', typing = null;
+
+function applyText() {
+  document.documentElement.lang = status.language;
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = L[el.dataset.t]; });
+  document.querySelectorAll('[data-t-aria]').forEach(el => el.setAttribute('aria-label', L[el.dataset.tAria]));
+  document.querySelectorAll('[data-t-ph]').forEach(el => { el.placeholder = L[el.dataset.tPh]; });
+}
+
+function renderStatus() {
+  const c = status.connections;
+  $('chips').replaceChildren(...Object.keys(L.conn).filter(k => c[k] || k === 'groq' || k === 'gemini').map(k => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (c[k] ? ' on' : '');
+    b.innerHTML = (c[k] ? '<span class="dot" aria-hidden="true"></span>' : '') + '<span></span><span class="sr"></span>';
+    b.children[c[k] ? 1 : 0].textContent = L.conn[k][0];
+    b.querySelector('.sr').textContent = ', ' + (c[k] ? L.on : L.off);
+    b.onclick = () => go('connections');
+    return b;
+  }));
+  $('connList').replaceChildren(...Object.entries(L.conn).map(([k, [name, what]]) => {
+    const row = document.createElement('div');
+    row.className = 'card conn';
+    row.innerHTML = '<div class="what"><b></b><small></small></div><span class="state"></span>';
+    row.querySelector('b').textContent = name;
+    row.querySelector('small').textContent = what;
+    const st = row.querySelector('.state');
+    st.textContent = c[k] ? L.on : L.off;
+    st.classList.toggle('on', c[k]);
+    return row;
+  }));
+  $('userName').textContent = status.name || L.noName;
+  $('avatar').textContent = (status.name || '?').slice(0, 1).toUpperCase();
+  $('brainLine').textContent = status.hasBrain ? L.brainIs(status.brain) : L.brainNone;
+  $('noBrain').hidden = status.hasBrain;
+}
+
+function bubble(m) {
+  const p = document.createElement('p');
+  p.className = 'msg ' + (m.from === 'user' ? 'user' : m.error ? 'error' : 'bot');
+  const who = document.createElement('span'); who.className = 'sr'; who.textContent = (m.from === 'user' ? L.you : L.zentex) + ': ';
+  p.append(who, document.createTextNode(m.text));
+  if (m.from === 'user' && m.voice) {
+    const meta = document.createElement('span'); meta.className = 'meta';
+    meta.innerHTML = '<svg class="i"><use href="#mic"/></svg><span></span>';
+    meta.lastChild.textContent = L.spoken;
+    p.append(meta);
+  }
+  if (m.error && lastUserText) {
+    const retry = document.createElement('button'); retry.className = 'btn ghost sm'; retry.textContent = L.retry;
+    retry.onclick = () => sendText(lastUserText);
+    p.append(' ', retry);
+  }
+  return p;
+}
+function addMessage(m) {
+  messages.push(m);
+  if (m.from === 'user') lastUserText = m.text;
+  $('empty').hidden = true;
+  $('log').insertBefore(bubble(m), typing);
+  $('scroll').scrollTop = $('scroll').scrollHeight;
+  if (!$('page-activity').hidden) renderActivity();
+}
+function setBusy(on) {
+  $('send').disabled = on;
+  if (on && !typing) {
+    typing = document.createElement('div'); typing.className = 'typing'; typing.setAttribute('aria-label', L.zentex + ' …');
+    typing.innerHTML = '<span></span><span></span><span></span>';
+    $('log').append(typing);
+  }
+  if (!on && typing) { typing.remove(); typing = null; }
+  $('scroll').scrollTop = $('scroll').scrollHeight;
+}
+function renderActivity() {
+  const items = messages.filter(m => m.from !== 'user').slice().reverse();
+  $('activityList').replaceChildren(...(items.length ? items.map(m => {
+    const row = document.createElement('div'); row.className = 'card';
+    const time = document.createElement('small'); time.className = 'muted';
+    time.textContent = new Date(m.at).toLocaleTimeString(status.language === 'de' ? 'de-DE' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) + ' · ';
+    row.append(time, document.createTextNode(m.text));
+    return row;
+  }) : [Object.assign(document.createElement('p'), { className: 'muted', textContent: L.activityEmpty })]));
+}
+
+function go(route) {
+  if (!document.getElementById('page-' + route)) route = 'home';
+  document.querySelectorAll('[data-page]').forEach(p => { p.hidden = p.id !== 'page-' + route; });
+  document.querySelectorAll('[data-route]').forEach(b => { if (b.dataset.route === route) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (route === 'activity') renderActivity();
+  if (location.hash !== '#' + route) history.replaceState(null, '', '#' + route);
+  $('shell').classList.remove('nav-open'); $('menuToggle').setAttribute('aria-expanded', 'false');
+  if (route === 'home') $('text').focus();
+}
+
+async function sendText(text) {
+  const r = await window.zentex.send(text);
+  if (r === 'busy') addMessage({ from: 'zentex', text: L.busy, at: Date.now() });
+  return r;
+}
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const text = $('text').value.trim();
+  if (!text) return;
+  if (await sendText(text) === 'ok') $('text').value = '';
+});
+$('text').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('form').requestSubmit(); } });
+$('ptt').addEventListener('click', () => window.zentex.listen());
+document.querySelectorAll('[data-route]').forEach(b => b.addEventListener('click', () => go(b.dataset.route)));
+for (const id of ['settingsBtn', 'noBrainBtn', 'connSettings']) $(id).addEventListener('click', () => window.zentex.openSettings());
+$('menuToggle').addEventListener('click', () => {
+  const open = $('shell').classList.toggle('nav-open');
+  $('menuToggle').setAttribute('aria-expanded', String(open));
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('shell').classList.remove('nav-open'); $('menuToggle').setAttribute('aria-expanded', 'false'); } });
+
+async function refreshStatus() { status = await window.zentex.status(); L = T[status.language] || T.en; applyText(); renderStatus(); }
+window.zentex.onMessage(addMessage);
+window.zentex.onBusy(setBusy);
+window.zentex.onChanged(refreshStatus);
+(async () => {
+  await refreshStatus();
+  (await window.zentex.history()).forEach(addMessage);
+  go(location.hash.slice(1) || 'home');
+})();
+</script>
+</body>
+</html>
