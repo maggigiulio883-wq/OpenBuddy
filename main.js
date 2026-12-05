@@ -93,7 +93,8 @@ const userName = cfg => cfg.name || (lang(cfg) === 'de' ? 'der User' : 'the user
 
 // config.json sits next to the .exe (portable build) or next to this file (dev).
 // BUDDY_CONFIG_DIR: tests use a throw-away folder, so they never touch a real config.json.
-const baseDir = process.env.BUDDY_CONFIG_DIR || process.env.PORTABLE_EXECUTABLE_DIR || __dirname;
+// Installed version: config lives in %APPDATA%\Zentex, because the install folder is replaced on every update.
+const baseDir = process.env.BUDDY_CONFIG_DIR || process.env.PORTABLE_EXECUTABLE_DIR || (app.isPackaged ? app.getPath('userData') : __dirname);
 const configPath = path.join(baseDir, 'config.json');
 function loadConfig() {
   try { return JSON.parse(fs.readFileSync(configPath, 'utf8')); } catch { return {}; }
@@ -806,6 +807,11 @@ app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 
 app.whenReady().then(() => {
+  // Installed version: fetch the newest release from GitHub in the background, install it on quit.
+  if (app.isPackaged && !process.env.PORTABLE_EXECUTABLE_DIR) {
+    try { require('electron-updater').autoUpdater.checkForUpdatesAndNotify().catch(e => console.warn('update check failed:', e.message)); }
+    catch (e) { console.warn('updater missing:', e.message); }
+  }
   if (!firstCopy) return;
   const area = screen.getPrimaryDisplay().workArea;
   win = new BrowserWindow({

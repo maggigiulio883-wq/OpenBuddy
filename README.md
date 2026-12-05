@@ -28,7 +28,7 @@ All keys are entered in the settings window and stored only in `config.json` nex
 ```powershell
 npm install
 npm start          # dev
-npm run dist       # builds a portable Zentex.exe into dist/
+npm run dist       # builds Zentex-Setup.exe (installer, auto-updates) and portable Zentex.exe into dist/
 ```
 
 Windows 10/11 only (PowerShell helpers for voice, mouse and keyboard). Zentex speaks **English** by default; switch him to **German** under *Settings → Language*.

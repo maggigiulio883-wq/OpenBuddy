@@ -1,13 +1,13 @@
 {
   "name": "buddy-mascot",
-  "version": "0.1.0",
-  "description": "Zentex, ein Desktop-Assistent",
+  "version": "1.1.0",
+  "description": "Zentex, a desktop assistant",
   "author": "Zentex",
   "private": true,
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable"
+    "dist": "electron-builder --win --publish never"
   },
   "build": {
     "appId": "local.buddy.mascot",
@@ -35,11 +35,27 @@
       "output": "dist"
     },
     "win": {
-      "target": "portable"
+      "target": [
+        "nsis",
+        "portable"
+      ]
     },
     "portable": {
       "artifactName": "Zentex.exe"
-    }
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Zentex-Setup.exe",
+      "shortcutName": "Zentex"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "maggigiulio883-wq",
+        "repo": "Zentex"
+      }
+    ]
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -48,6 +64,8 @@
     "electron-builder": "^26.18.0"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.14.0"
-  }
+    "@anthropic-ai/sdk": "^1.14.0",
+    "electron-updater": "^6.8.11"
+  },
+  "productName": "Zentex"
 }
