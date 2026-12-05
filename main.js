@@ -824,7 +824,7 @@ app.whenReady().then(() => {
     send('lang:' + lang(cfg));
     // First start: ask for the name (welcome screen); also open the settings if he has no brain yet.
     if (!cfg.name) openSettings(true);
-    else if (!pickBrain(cfg)) openSettings();
+    else if (!process.env.BUDDY_TEST) openApp(); // starting the exe opens the main window (it shows the no-brain notice itself)
   });
   // Stay above other windows: use the highest "on top" level and re-assert it, because Windows
   // sometimes drops it when another app opens or "Show desktop" is used.
@@ -927,7 +927,7 @@ function openSettings(welcome = false) {
   const area = screen.getPrimaryDisplay().workArea;
   settingsWin = new BrowserWindow({
     width: Math.min(620, area.width), height: Math.min(760, area.height), minWidth: 400, minHeight: 400, center: true, title: t('settingsTitle'),
-    backgroundColor: '#100e17', autoHideMenuBar: true,
+    backgroundColor: '#0f0d14', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'settings-preload.js') },
   });
   settingsWin.loadFile('settings.html', welcome ? { query: { welcome: '1' } } : {});
